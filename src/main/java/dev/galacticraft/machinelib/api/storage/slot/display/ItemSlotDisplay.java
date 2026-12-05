@@ -24,7 +24,7 @@ package dev.galacticraft.machinelib.api.storage.slot.display;
 
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.impl.storage.exposed.slot.display.ItemSlotDisplayImpl;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -54,7 +54,7 @@ public interface ItemSlotDisplay {
      * @return a new slot display
      */
     @Contract("_, _, _ -> new")
-    static @NotNull ItemSlotDisplay create(int x, int y, @Nullable Pair<ResourceLocation, ResourceLocation> icon) {
+    static @NotNull ItemSlotDisplay create(int x, int y, @Nullable Pair<Identifier, Identifier> icon) {
         return new ItemSlotDisplayImpl(x, y, icon);
     }
 
@@ -73,5 +73,5 @@ public interface ItemSlotDisplay {
      * The first ID represents the texture atlas, while the second ID is the sprite (on the atlas).
      */
     @Nullable
-    Pair<ResourceLocation, ResourceLocation> icon();
+    Pair<Identifier, Identifier> icon();
 }

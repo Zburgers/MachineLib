@@ -22,7 +22,7 @@
 
 package dev.galacticraft.machinelib.testmod;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -36,7 +36,7 @@ public interface Constant {
     String MELTER = "melter";
 
     @Contract("_ -> new")
-    static @NotNull ResourceLocation id(@NotNull String id) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, id);
+    static @NotNull Identifier id(@NotNull String id) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, id);
     }
 }

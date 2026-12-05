@@ -28,6 +28,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
@@ -54,7 +55,7 @@ public interface Serializable<T extends Tag> {
                 Tag tag = ops.convertTo(NbtOps.INSTANCE, input);
                 S s = factory.get();
                 try {
-                    s.readTag((T) tag);
+                    s.readTag((T) tag, nbtOps(ops));
                 } catch (ClassCastException ignore) {
                     return DataResult.error(() -> "Invalid tag type: " + tag.getClass().getName());
                 }
@@ -63,9 +64,23 @@ public interface Serializable<T extends Tag> {
 
             @Override
             public <O> DataResult<O> encode(S input, DynamicOps<O> ops, O prefix) {
-                return DataResult.success(NbtOps.INSTANCE.convertTo(ops, input.createTag()));
+                return DataResult.success(NbtOps.INSTANCE.convertTo(ops, input.createTag(nbtOps(ops))));
             }
         };
+    }
+
+    private static DynamicOps<Tag> nbtOps(DynamicOps<?> ops) {
+        return ops instanceof RegistryOps<?> registries ? registries.withParent(NbtOps.INSTANCE) : NbtOps.INSTANCE;
+    }
+
+    /** Serializes with registry context when the tag contains registry-backed data. */
+    default @NotNull T createTag(DynamicOps<Tag> ops) {
+        return createTag();
+    }
+
+    /** Reads with registry context when the tag contains registry-backed data. */
+    default void readTag(@NotNull T tag, DynamicOps<Tag> ops) {
+        readTag(tag);
     }
 
     /**

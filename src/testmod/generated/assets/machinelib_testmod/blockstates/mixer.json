@@ -1,6 +1,7 @@
 {
   "variants": {
     "": {
+      "fabric:type": "machinelib:machine",
       "model": "machinelib_testmod:machine/mixer"
     }
   }

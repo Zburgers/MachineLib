@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "machinelib:machine",
+    "model": "machinelib_testmod:machine/melter"
+  }
+}

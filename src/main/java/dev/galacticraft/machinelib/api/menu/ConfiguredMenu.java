@@ -40,6 +40,7 @@ import dev.galacticraft.machinelib.api.util.BlockFace;
 import dev.galacticraft.machinelib.api.util.ItemStackUtil;
 import dev.galacticraft.machinelib.impl.compat.vanilla.StorageSlot;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -133,7 +134,8 @@ public abstract class ConfiguredMenu<Machine extends ConfiguredBlockEntity> exte
         data.register(this.security);
         data.register(this.state);
 
-        data.registerEnum(RedstoneMode.values(), () -> this.redstoneMode, mode -> this.redstoneMode = mode);
+        data.registerEnum(RedstoneMode.values(), () -> this.player instanceof ServerPlayer ? this.be.getRedstoneMode() : this.redstoneMode,
+                mode -> this.redstoneMode = mode);
     }
 
     /**

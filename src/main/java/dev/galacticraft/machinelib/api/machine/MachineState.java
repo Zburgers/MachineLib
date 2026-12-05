@@ -75,7 +75,7 @@ public class MachineState implements Serializable<ByteTag>, DeltaPacketSerializa
 
     @Override
     public void readTag(@NotNull ByteTag tag) {
-        this.powered = tag.getAsByte() != 0;
+        this.powered = tag.byteValue() != 0;
     }
 
     @Override

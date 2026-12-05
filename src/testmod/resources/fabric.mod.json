@@ -27,7 +27,13 @@
     "client": [
       "dev.galacticraft.machinelib.testmod.client.TestModClient"
     ],
+    "fabric-client-gametest": [
+      "dev.galacticraft.machinelib.testmod.gametest.MachineClientTests"
+    ],
     "fabric-gametest": [
+      "dev.galacticraft.machinelib.testmod.gametest.ProcessingTests"
+    ],
+    "machinelib-gametest": [
       "dev.galacticraft.machinelib.testmod.gametest.GeneratorTests"
     ],
     "fabric-datagen": [

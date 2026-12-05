@@ -27,10 +27,10 @@ import dev.galacticraft.machinelib.api.misc.PacketSerializable;
 import dev.galacticraft.machinelib.api.misc.Serializable;
 import dev.galacticraft.machinelib.impl.Constant;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -63,14 +63,14 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
     /**
      * Additional registered access levels.
      */
-    protected final @NotNull Map<ResourceLocation, AccessLevel> accessLevels = new HashMap<>();
+    protected final @NotNull Map<Identifier, AccessLevel> accessLevels = new HashMap<>();
     /**
      * Default values for additional registered access levels.
      *
      * <p>These are kept separately so missing or legacy NBT entries can fall
      * back to the access level defined by the machine.</p>
      */
-    protected final @NotNull Map<ResourceLocation, AccessLevel> defaultAccessLevels = new HashMap<>();
+    protected final @NotNull Map<Identifier, AccessLevel> defaultAccessLevels = new HashMap<>();
 
     StreamCodec<FriendlyByteBuf, SecuritySettings> CODEC = PacketSerializable.createCodec(SecuritySettings::new);
 
@@ -152,7 +152,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      */
     @Contract(pure = true)
     public boolean hasAccess(
-            @NotNull ResourceLocation id,
+            @NotNull Identifier id,
             @NotNull Player player
     ) {
         return this.hasAccess(
@@ -178,7 +178,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      *                                  registered
      */
     public void registerAccessLevel(
-            @NotNull ResourceLocation id,
+            @NotNull Identifier id,
             @NotNull AccessLevel defaultLevel
     ) {
         if (this.defaultAccessLevels.containsKey(id)) {
@@ -195,7 +195,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      * @param id the access level identifier
      */
     @Contract(pure = true)
-    public boolean hasAccessLevel(@NotNull ResourceLocation id) {
+    public boolean hasAccessLevel(@NotNull Identifier id) {
         return this.defaultAccessLevels.containsKey(id);
     }
 
@@ -217,7 +217,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      */
     @Contract(pure = true)
     public @NotNull AccessLevel getAccessLevel(
-            @NotNull ResourceLocation id
+            @NotNull Identifier id
     ) {
         AccessLevel accessLevel = this.accessLevels.get(id);
 
@@ -232,7 +232,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      * {@return an immutable view of all additional registered access levels}
      */
     @Contract(pure = true)
-    public @NotNull Map<ResourceLocation, AccessLevel> getAccessLevels() {
+    public @NotNull Map<Identifier, AccessLevel> getAccessLevels() {
         return Collections.unmodifiableMap(this.accessLevels);
     }
 
@@ -257,7 +257,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      *                                  registered
      */
     public void setAccessLevel(
-            @NotNull ResourceLocation id,
+            @NotNull Identifier id,
             @NotNull AccessLevel accessLevel
     ) {
         AccessLevel previous = this.accessLevels.get(id);
@@ -280,7 +280,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
      * @throws IllegalArgumentException if the access level has not been
      *                                  registered
      */
-    public void resetAccessLevel(@NotNull ResourceLocation id) {
+    public void resetAccessLevel(@NotNull Identifier id) {
         AccessLevel defaultLevel = this.defaultAccessLevels.get(id);
 
         if (defaultLevel == null) {
@@ -303,7 +303,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
         CompoundTag nbt = new CompoundTag();
 
         if (this.owner != null) {
-            nbt.putUUID(Constant.Nbt.OWNER, this.owner);
+            nbt.store(Constant.Nbt.OWNER, UUIDUtil.CODEC, this.owner);
         }
 
         nbt.putString(Constant.Nbt.ACCESS_LEVEL, this.accessLevel.getSerializedName());
@@ -311,7 +311,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
         if (!this.accessLevels.isEmpty()) {
             CompoundTag additionalAccessLevels = new CompoundTag();
 
-            for (Map.Entry<ResourceLocation, AccessLevel> entry : this.accessLevels.entrySet()) {
+            for (Map.Entry<Identifier, AccessLevel> entry : this.accessLevels.entrySet()) {
 
                 additionalAccessLevels.putString(entry.getKey().toString(), entry.getValue().getSerializedName());
             }
@@ -324,14 +324,10 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
 
     @Override
     public void readTag(@NotNull CompoundTag tag) {
-        if (tag.contains(Constant.Nbt.OWNER)) {
-            this.owner = tag.getUUID(Constant.Nbt.OWNER);
-        } else {
-            this.owner = null;
-        }
+        this.owner = tag.read(Constant.Nbt.OWNER, UUIDUtil.CODEC).orElse(null);
 
         if (tag.contains(Constant.Nbt.ACCESS_LEVEL)) {
-            this.accessLevel = AccessLevel.fromString(tag.getString(Constant.Nbt.ACCESS_LEVEL));
+            this.accessLevel = AccessLevel.fromString(tag.getStringOr(Constant.Nbt.ACCESS_LEVEL, AccessLevel.PUBLIC.getSerializedName()));
         } else {
             this.accessLevel = AccessLevel.PUBLIC;
         }
@@ -343,17 +339,16 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
         this.accessLevels.clear();
         this.accessLevels.putAll(this.defaultAccessLevels);
 
-        if (tag.contains(NBT_ADDITIONAL_ACCESS_LEVELS, Tag.TAG_COMPOUND)) {
-            CompoundTag additionalAccessLevels = tag.getCompound(NBT_ADDITIONAL_ACCESS_LEVELS);
+        if (tag.get(NBT_ADDITIONAL_ACCESS_LEVELS) instanceof CompoundTag additionalAccessLevels) {
 
-            for (String key : additionalAccessLevels.getAllKeys()) {
-                ResourceLocation id = ResourceLocation.tryParse(key);
+            for (String key : additionalAccessLevels.keySet()) {
+                Identifier id = Identifier.tryParse(key);
 
                 if (id == null || !this.defaultAccessLevels.containsKey(id)) {
                     continue;
                 }
 
-                String value = additionalAccessLevels.getString(key);
+                String value = additionalAccessLevels.getStringOr(key, "");
 
                 try {
                     this.accessLevels.put(id, AccessLevel.fromString(value));
@@ -378,7 +373,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
 
         buf.writeVarInt(this.accessLevels.size());
 
-        for (Map.Entry<ResourceLocation, AccessLevel> entry : this.accessLevels.entrySet()) {
+        for (Map.Entry<Identifier, AccessLevel> entry : this.accessLevels.entrySet()) {
             buf.writeUtf(entry.getKey().toString());
             buf.writeByte(entry.getValue().ordinal());
         }
@@ -403,7 +398,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
         int count = buf.readVarInt();
 
         for (int i = 0; i < count; i++) {
-            ResourceLocation id = ResourceLocation.tryParse(buf.readUtf());
+            Identifier id = Identifier.tryParse(buf.readUtf());
 
             AccessLevel level = AccessLevel.getByOrdinal(buf.readByte());
 
@@ -432,9 +427,9 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
             }
         }
 
-        Map<ResourceLocation, AccessLevel> changedAccessLevels = new HashMap<>();
+        Map<Identifier, AccessLevel> changedAccessLevels = new HashMap<>();
 
-        for (Map.Entry<ResourceLocation, AccessLevel> entry : this.accessLevels.entrySet()) {
+        for (Map.Entry<Identifier, AccessLevel> entry : this.accessLevels.entrySet()) {
 
             AccessLevel previousLevel = previous.accessLevels.get(entry.getKey());
 
@@ -460,7 +455,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
         if ((ref & 0b1000) != 0) {
             buf.writeVarInt(changedAccessLevels.size());
 
-            for (Map.Entry<ResourceLocation, AccessLevel> entry : changedAccessLevels.entrySet()) {
+            for (Map.Entry<Identifier, AccessLevel> entry : changedAccessLevels.entrySet()) {
                 buf.writeUtf(entry.getKey().toString());
                 buf.writeByte(entry.getValue().ordinal());
             }
@@ -485,7 +480,7 @@ public class SecuritySettings implements Serializable<CompoundTag>, DeltaPacketS
             int count = buf.readVarInt();
 
             for (int i = 0; i < count; i++) {
-                ResourceLocation id = ResourceLocation.tryParse(buf.readUtf());
+                Identifier id = Identifier.tryParse(buf.readUtf());
 
                 AccessLevel level = AccessLevel.getByOrdinal(buf.readByte());
 

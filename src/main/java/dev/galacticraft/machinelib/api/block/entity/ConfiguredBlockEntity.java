@@ -34,13 +34,14 @@ import dev.galacticraft.machinelib.impl.Constant;
 import dev.galacticraft.machinelib.impl.network.s2c.BaseMachineUpdatePayload;
 import dev.galacticraft.machinelib.impl.network.s2c.MachineStatusUpdatePayload;
 import dev.galacticraft.machinelib.impl.network.s2c.SideConfigurationUpdatePayload;
-import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -260,42 +261,35 @@ public abstract class ConfiguredBlockEntity extends BaseBlockEntity implements R
     /**
      * Serializes the machine's state to nbt.
      *
-     * @param tag the nbt to serialize to.
-     * @param lookup the registry lookup provider.
+     * @param output the destination for saved machine data.
      */
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.put(Constant.Nbt.CONFIGURATION, this.configuration.createTag());
-        tag.put(Constant.Nbt.SECURITY, this.security.createTag());
-        tag.put(Constant.Nbt.REDSTONE_MODE, this.redstone.createTag());
-        tag.put(Constant.Nbt.STATE, this.state.createTag());
-        tag.putBoolean(Constant.Nbt.ACTIVE, this.active);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putByteArray(Constant.Nbt.CONFIGURATION, this.configuration.createTag().getAsByteArray());
+        output.store(Constant.Nbt.SECURITY, CompoundTag.CODEC, this.security.createTag());
+        output.putByte(Constant.Nbt.REDSTONE_MODE, this.redstone.createTag().byteValue());
+        output.putByte(Constant.Nbt.STATE, this.state.createTag().byteValue());
+        output.putBoolean(Constant.Nbt.ACTIVE, this.active);
     }
 
     /**
      * Deserializes the machine's state from nbt.
      *
-     * @param tag the nbt to deserialize from.
-     * @param lookup the registry lookup provider.
+     * @param input the saved machine data.
      */
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        if (tag.contains(Constant.Nbt.CONFIGURATION, Tag.TAG_BYTE_ARRAY))
-            this.configuration.readTag(new ByteArrayTag(tag.getByteArray(Constant.Nbt.CONFIGURATION)));
-        if (tag.contains(Constant.Nbt.SECURITY, Tag.TAG_COMPOUND))
-            this.security.readTag(tag.getCompound(Constant.Nbt.SECURITY));
-        if (tag.contains(Constant.Nbt.REDSTONE_MODE, Tag.TAG_BYTE))
-            this.redstone = RedstoneMode.readTag(tag.get(Constant.Nbt.REDSTONE_MODE));
-        if (tag.contains(Constant.Nbt.STATE, Tag.TAG_BYTE))
-            this.state.readTag((ByteTag) tag.get(Constant.Nbt.STATE));
-        if (tag.contains(Constant.Nbt.ACTIVE)) {
-            this.active = tag.getBoolean(Constant.Nbt.ACTIVE);
-            // The level is not set yet when a chunk is loaded, and the block state stored in the chunk is already correct
-            if (this.level != null && !this.level.isClientSide()) {
-                this.updateActiveState(this.level, this.worldPosition, this.getBlockState(), this.active);
-            }
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        input.getOptionalByteArray(Constant.Nbt.CONFIGURATION).map(ByteArrayTag::new).ifPresent(this.configuration::readTag);
+        input.read(Constant.Nbt.SECURITY, CompoundTag.CODEC).ifPresent(this.security::readTag);
+        this.redstone = RedstoneMode.readTag(ByteTag.valueOf(input.getByteOr(Constant.Nbt.REDSTONE_MODE, this.redstone.createTag().byteValue())));
+        this.state.readTag(ByteTag.valueOf(input.getByteOr(Constant.Nbt.STATE, this.state.createTag().byteValue())));
+        boolean previousActive = this.active;
+        this.active = input.getBooleanOr(Constant.Nbt.ACTIVE, this.active);
+        // During chunk loading the block state already contains the correct value.
+        if (previousActive != this.active && this.level instanceof ServerLevel serverLevel) {
+            this.updateActiveState(serverLevel, this.worldPosition, this.getBlockState(), this.active);
         }
 
         if (this.level != null && this.level.isClientSide()) {
@@ -348,7 +342,7 @@ public abstract class ConfiguredBlockEntity extends BaseBlockEntity implements R
                 MachineStatus oldStatus = this.status;
                 this.status = status;
                 ConfiguredBlockEntity.this.setChanged();
-                if (ConfiguredBlockEntity.this.level != null && !ConfiguredBlockEntity.this.level.isClientSide) {
+                if (ConfiguredBlockEntity.this.level != null && !ConfiguredBlockEntity.this.level.isClientSide()) {
                     ConfiguredBlockEntity.this.broadcastToPlayers(new MachineStatusUpdatePayload(ConfiguredBlockEntity.this.worldPosition, status, oldStatus));
                 }
             }
@@ -390,14 +384,13 @@ public abstract class ConfiguredBlockEntity extends BaseBlockEntity implements R
                 this.type = type;
                 this.flow = flow;
 
-                ConfiguredBlockEntity.this.level.neighborChanged(
-                        ConfiguredBlockEntity.this.worldPosition.relative(face.toDirection(ConfiguredBlockEntity.this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING))),
-                        ConfiguredBlockEntity.this.getBlockState().getBlock(),
-                        ConfiguredBlockEntity.this.worldPosition
-                );
                 ConfiguredBlockEntity.this.setChanged();
                 ConfiguredBlockEntity.this.requestRerender();
-                if (ConfiguredBlockEntity.this.level != null && !ConfiguredBlockEntity.this.level.isClientSide) {
+                if (ConfiguredBlockEntity.this.level instanceof ServerLevel serverLevel) {
+                    Direction direction = this.face.toDirection(ConfiguredBlockEntity.this.getBlockState()
+                            .getValue(BlockStateProperties.HORIZONTAL_FACING));
+                    serverLevel.neighborChanged(ConfiguredBlockEntity.this.worldPosition.relative(direction),
+                            ConfiguredBlockEntity.this.getBlockState().getBlock(), null);
                     ConfiguredBlockEntity.this.broadcastToPlayers(new SideConfigurationUpdatePayload(ConfiguredBlockEntity.this.worldPosition, this.face, type, flow));
                 }
             }

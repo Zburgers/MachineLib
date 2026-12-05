@@ -22,7 +22,7 @@
 
 package dev.galacticraft.machinelib.impl.compat.vanilla;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ import java.util.Set;
 
 public interface FakeRecipeHolder {
     @Nullable
-    Set<ResourceLocation> takeRecipes();
+    Set<Identifier> takeRecipes();
 
-    void recipeCrafted(@NotNull ResourceLocation id);
+    void recipeCrafted(@NotNull Identifier id);
 }

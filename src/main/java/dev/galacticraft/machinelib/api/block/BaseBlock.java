@@ -25,7 +25,7 @@ package dev.galacticraft.machinelib.api.block;
 import dev.galacticraft.machinelib.api.block.entity.BaseBlockEntity;
 import dev.galacticraft.machinelib.api.menu.SynchronizedMenu;
 import dev.galacticraft.machinelib.impl.block.entity.BaseBlockEntityTicker;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,10 +68,10 @@ public abstract class BaseBlock extends BaseEntityBlock {
 
     @Override
     public @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof BaseBlockEntity be) {
-                player.openMenu(new ExtendedScreenHandlerFactory<>() {
+                player.openMenu(new ExtendedMenuProvider<>() {
                     @Nullable
                     @Override
                     public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
@@ -108,6 +108,6 @@ public abstract class BaseBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <B extends BlockEntity> BlockEntityTicker<B> getTicker(Level level, BlockState state, BlockEntityType<B> type) {
-        return !level.isClientSide ? BaseBlockEntityTicker.getInstance() : null;
+        return !level.isClientSide() ? BaseBlockEntityTicker.getInstance() : null;
     }
 }

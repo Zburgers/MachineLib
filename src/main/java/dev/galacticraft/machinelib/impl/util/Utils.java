@@ -24,9 +24,11 @@ package dev.galacticraft.machinelib.impl.util;
 
 import dev.galacticraft.machinelib.impl.MachineLib;
 import io.netty.buffer.ByteBufAllocator;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -60,9 +62,9 @@ public final class Utils {
     private Utils() {
     }
 
-    public static void awardUsedRecipes(@NotNull ServerPlayer player, @NotNull Set<ResourceLocation> recipes) {
-        for (ResourceLocation id : recipes) {
-            Optional<RecipeHolder<?>> optional = player.serverLevel().getRecipeManager().byKey(id);
+    public static void awardUsedRecipes(@NotNull ServerPlayer player, @NotNull Set<Identifier> recipes) {
+        for (Identifier id : recipes) {
+            Optional<RecipeHolder<?>> optional = player.level().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id));
             if (optional.isPresent()) {
                 player.awardRecipes(Collections.singleton(optional.get()));
                 player.triggerRecipeCrafted(optional.get(), Collections.emptyList());
@@ -82,7 +84,7 @@ public final class Utils {
      *
      * @param id the id to shorten
      */
-    public static String getShortId(ResourceLocation id) {
+    public static String getShortId(Identifier id) {
         return id.getNamespace().equals("minecraft") ? id.getPath() : id.toString();
     }
 

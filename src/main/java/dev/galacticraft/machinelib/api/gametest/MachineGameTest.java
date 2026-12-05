@@ -28,10 +28,8 @@ import dev.galacticraft.machinelib.api.gametest.annotation.MachineTest;
 import dev.galacticraft.machinelib.impl.gametest.GameTestUtils;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTestAssertException;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -57,14 +55,13 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
         this.block = block;
     }
 
-    @GameTestGenerator
     @MustBeInvokedByOverriders
-    public @NotNull List<TestFunction> registerTests() {
-        List<TestFunction> tests = super.registerTests();
+    public @NotNull List<MachineTestDefinition> registerTests() {
+        List<MachineTestDefinition> tests = super.registerTests();
 
         tests.add(this.createTest("place", STRUCTURE_3x3, 1, 1, helper -> {
             if (this.createMachine(helper) == null) {
-                throw new GameTestAssertException("No machine associated with block!");
+                helper.fail("No machine associated with block!");
             }
             helper.succeed();
         }));
@@ -97,13 +94,13 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
         return tests;
     }
 
-    public TestFunction createChargeFromEnergyItemTest(int slot, Item energyProvider) {
+    public MachineTestDefinition createChargeFromEnergyItemTest(int slot, Item energyProvider) {
         return this.createTest("chargeFromItem", STRUCTURE_3x3, 2, 1, helper -> {
             Machine machine = this.createMachine(helper);
             machine.itemStorage().slot(slot).set(energyProvider, 1);
             helper.runAfterDelay(1, () -> {
                 if (machine.energyStorage().isEmpty()) {
-                    helper.fail("Machine did not charge from the stack!", machine.getBlockPos());
+                    helper.fail(Component.literal("Machine did not charge from the stack!"), machine.getBlockPos());
                 } else {
                     helper.succeed();
                 }
@@ -111,7 +108,7 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
         });
     }
 
-    public TestFunction createDrainToEnergyItemTest(int slot, Item energyConsumer) {
+    public MachineTestDefinition createDrainToEnergyItemTest(int slot, Item energyConsumer) {
         return this.createTest("drainToItem", STRUCTURE_3x3, 2, 1, helper -> {
             Machine machine = this.createMachine(helper);
 
@@ -120,7 +117,7 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
 
             helper.runAfterDelay(1, () -> {
                 if (machine.energyStorage().isFull()) {
-                    helper.fail("Machine did not drain energy to the stack!", BlockPos.ZERO);
+                    helper.fail(Component.literal("Machine did not drain energy to the stack!"), BlockPos.ZERO);
                 } else {
                     helper.succeed();
                 }
@@ -128,13 +125,13 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
         });
     }
 
-    public TestFunction createTakeFromFluidItemTest(int slot, Item fluidProvider, int tank) {
+    public MachineTestDefinition createTakeFromFluidItemTest(int slot, Item fluidProvider, int tank) {
         return this.createTest("takeFluidFromItem", STRUCTURE_3x3, 2, 1, helper -> {
             Machine machine = this.createMachine(helper);
             machine.itemStorage().slot(slot).set(fluidProvider, 1);
             helper.runAfterDelay(1, () -> {
                 if (machine.fluidStorage().slot(tank).isEmpty()) {
-                    helper.fail("Machine did not take fluid from the stack!", machine.getBlockPos());
+                    helper.fail(Component.literal("Machine did not take fluid from the stack!"), machine.getBlockPos());
                 } else {
                     helper.succeed();
                 }
@@ -142,7 +139,7 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
         });
     }
 
-    public TestFunction createDrainFluidIntoItemTest(int slot, Fluid fluid, int tank) {
+    public MachineTestDefinition createDrainFluidIntoItemTest(int slot, Fluid fluid, int tank) {
         return this.createTest("drainFluidIntoItem", STRUCTURE_3x3, 2, 1, helper -> {
             Machine machine = this.createMachine(helper);
 
@@ -150,8 +147,8 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
             machine.itemStorage().slot(slot).set(Items.BUCKET, 1);
 
             helper.runAfterDelay(1, () -> {
-                if (machine.energyStorage().isFull()) {
-                    helper.fail("Machine did not drain fluid into the stack!", BlockPos.ZERO);
+                if (!machine.fluidStorage().slot(tank).isEmpty()) {
+                    helper.fail(Component.literal("Machine did not drain fluid into the stack!"), BlockPos.ZERO);
                 } else {
                     helper.succeed();
                 }
@@ -167,6 +164,6 @@ public abstract class MachineGameTest<Machine extends MachineBlockEntity> extend
      */
     protected Machine createMachine(GameTestHelper helper) {
         helper.setBlock(MACHINE_POS, this.block);
-        return helper.getBlockEntity(MACHINE_POS);
+        return (Machine) helper.getBlockEntity(MACHINE_POS, MachineBlockEntity.class);
     }
 }

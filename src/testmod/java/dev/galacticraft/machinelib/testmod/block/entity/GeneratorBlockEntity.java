@@ -34,7 +34,7 @@ import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.machinelib.api.transfer.TransferType;
 import dev.galacticraft.machinelib.api.util.EnergySource;
 import dev.galacticraft.machinelib.testmod.menu.TestModMenuTypes;
-import net.fabricmc.fabric.api.registry.FuelRegistry;
+import dev.galacticraft.machinelib.api.util.ItemStackUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -52,7 +52,8 @@ public class GeneratorBlockEntity extends MachineBlockEntity {
 
     public static final int GENERATION_RATE = 250;
 
-    public static final StorageSpec STORAGE_SPEC = StorageSpec.of(
+    private static StorageSpec storageSpec(FuelLookup fuel) {
+        return StorageSpec.of(
             MachineItemStorage.spec(
                     ItemResourceSlot.builder(TransferType.PROCESSING)
                             .pos(8, 62)
@@ -60,19 +61,28 @@ public class GeneratorBlockEntity extends MachineBlockEntity {
                             .capacity(32),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(80, 49)
-                            .filter((item, tag) -> {
-                                Integer time = FuelRegistry.INSTANCE.get(item);
-                                return time != null && time > 0;
-                            })
+                            .filter((item, tag) -> fuel.machine.getLevel() != null
+                                    && fuel.machine.getLevel().fuelValues().isFuel(ItemStackUtil.of(item, tag, 1)))
             ),
             MachineEnergyStorage.spec(30000, 0, GENERATION_RATE + GENERATION_RATE / 2)
-    );
+        );
+    }
+
+    private static final class FuelLookup {
+        private GeneratorBlockEntity machine;
+    }
+
     private final ItemResourceSlot fuelInput;
     private final EnergySource energySource = new EnergySource(this);
     private int burnTime = 0;
 
     public GeneratorBlockEntity(@NotNull BlockPos pos, BlockState state) {
-        super(TestModBlockEntityTypes.GENERATOR, pos, state, STORAGE_SPEC);
+        this(pos, state, new FuelLookup());
+    }
+
+    private GeneratorBlockEntity(BlockPos pos, BlockState state, FuelLookup fuel) {
+        super(TestModBlockEntityTypes.GENERATOR, pos, state, storageSpec(fuel));
+        fuel.machine = this;
         this.fuelInput = this.itemStorage().slot(FUEL_SLOT);
     }
 
@@ -89,11 +99,10 @@ public class GeneratorBlockEntity extends MachineBlockEntity {
     protected @NotNull MachineStatus tick(@NotNull ServerLevel level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ProfilerFiller profiler) {
         if (!this.energyStorage().isFull()) {
             if (this.burnTime == 0) {
-                Item item = this.fuelInput.consumeOne();
+                Item item = this.fuelInput.getResource();
                 if (item != null) {
-                    Integer time = FuelRegistry.INSTANCE.get(item);
-                    if (time == null) time = 0;
-                    this.burnTime = time;
+                    this.burnTime = level.fuelValues().burnDuration(ItemStackUtil.create(this.fuelInput));
+                    this.fuelInput.consumeOne();
                 }
             }
         }

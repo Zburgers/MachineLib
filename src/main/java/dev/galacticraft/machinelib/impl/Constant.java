@@ -27,7 +27,7 @@ import dev.galacticraft.machinelib.api.util.BlockFace;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -40,8 +40,8 @@ public interface Constant {
     String MOD_NAME = "MachineLib";
 
     @Contract(pure = true, value = "_ -> new")
-    static @NotNull ResourceLocation id(@NotNull String s) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, s);
+    static @NotNull Identifier id(@NotNull String s) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, s);
     }
 
     interface Text {
@@ -75,8 +75,8 @@ public interface Constant {
     }
 
     interface ScreenTexture {
-        ResourceLocation MACHINE_CONFIG_PANELS = Constant.id("textures/gui/machine_panels.png");
-        ResourceLocation OVERLAY_BARS = Constant.id("textures/gui/overlay_bars.png");
+        Identifier MACHINE_CONFIG_PANELS = Constant.id("textures/gui/machine_panels.png");
+        Identifier OVERLAY_BARS = Constant.id("textures/gui/overlay_bars.png");
     }
 
     interface TextureCoordinate {

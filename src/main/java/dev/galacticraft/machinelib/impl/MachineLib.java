@@ -25,6 +25,7 @@ package dev.galacticraft.machinelib.impl;
 import dev.galacticraft.machinelib.api.component.MLDataComponents;
 import dev.galacticraft.machinelib.api.config.Config;
 import dev.galacticraft.machinelib.impl.network.MachineLibPackets;
+import dev.galacticraft.machinelib.impl.gametest.MachineGameTestRegistration;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.loader.api.FabricLoader;
@@ -42,6 +43,9 @@ public final class MachineLib implements ModInitializer {
         MachineLibPackets.registerChannels();
         MachineLibPackets.registerServer();
         MLDataComponents.init();
+        if (FabricLoader.getInstance().isDevelopmentEnvironment() || Boolean.getBoolean("fabric-api.gametest")) {
+            MachineGameTestRegistration.register();
+        }
 
         if (CONFIG.enableColoredVanillaFluidNames()) {
             FluidVariantAttributes.enableColoredVanillaFluidNames();

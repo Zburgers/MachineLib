@@ -22,7 +22,6 @@
 
 package dev.galacticraft.machinelib.api.block;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.machine.configuration.AccessLevel;
@@ -31,27 +30,24 @@ import dev.galacticraft.machinelib.api.machine.configuration.SecuritySettings;
 import dev.galacticraft.machinelib.api.storage.MachineItemStorage;
 import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.machinelib.api.util.ItemStackUtil;
-import dev.galacticraft.machinelib.client.api.util.DisplayUtil;
 import dev.galacticraft.machinelib.impl.Constant;
 import dev.galacticraft.machinelib.impl.block.entity.MachineBlockEntityTicker;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -63,7 +59,6 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -77,9 +72,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * The base block for all machines.
@@ -118,35 +110,28 @@ public abstract class MachineBlock extends BaseBlock {
     }
 
     protected static void appendBlockEntityTooltip(ItemStack stack, List<Component> tooltip) {
-        if (stack != null) {
-            CustomData data = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY);
-            if (!data.isEmpty()) {
-                CompoundTag nbt = data.copyTag();
-                tooltip.add(Component.empty());
-                if (nbt.contains(Constant.Nbt.ENERGY, Tag.TAG_INT)) {
-                    tooltip.add(Component.translatable(Constant.TranslationKey.CURRENT_ENERGY, Component.literal(String.valueOf(nbt.getInt(Constant.Nbt.ENERGY))).setStyle(Constant.Text.BLUE_STYLE)).setStyle(Constant.Text.GOLD_STYLE));
-                }
-
-                if (nbt.contains(Constant.Nbt.SECURITY, Tag.TAG_COMPOUND)) {
-                    CompoundTag security = nbt.getCompound(Constant.Nbt.SECURITY);
-                    if (security.hasUUID(Constant.Nbt.OWNER)) {
-                        UUID ownerUuid = security.getUUID(Constant.Nbt.OWNER);
-                        Optional<GameProfile> profile = SkullBlockEntity.fetchGameProfile(ownerUuid).getNow(Optional.empty());
-                        MutableComponent name = profile.isPresent() ? Component.literal(profile.get().getName()) : Component.translatable(Constant.TranslationKey.UNKNOWN);
-                        MutableComponent owner = Component.translatable(Constant.TranslationKey.OWNER_TOOLTIP, name.setStyle(Constant.Text.LIGHT_PURPLE_STYLE)).setStyle(Constant.Text.GRAY_STYLE);
-                        if (Screen.hasControlDown()) {
-                            owner.append(Component.literal(" (" + ownerUuid.toString() + ")").setStyle(Constant.Text.AQUA_STYLE));
-                        }
-                        tooltip.add(owner);
-                        tooltip.add(Component.translatable(Constant.TranslationKey.ACCESS_LEVEL, AccessLevel.fromString(security.getString(Constant.Nbt.ACCESS_LEVEL)).getName()).setStyle(Constant.Text.GREEN_STYLE));
-                    }
-                }
-
-                if (nbt.contains(Constant.Nbt.REDSTONE_MODE, Tag.TAG_BYTE)) {
-                    tooltip.add(Component.translatable(Constant.TranslationKey.REDSTONE_MODE, RedstoneMode.readTag(Objects.requireNonNull(nbt.get(Constant.Nbt.REDSTONE_MODE))).getName()).setStyle(Constant.Text.DARK_RED_STYLE));
-                }
-            }
+        if (stack == null) {
+            return;
         }
+        TypedEntityData<BlockEntityType<?>> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        if (data == null) {
+            return;
+        }
+
+        CompoundTag tag = data.copyTagWithoutId();
+        tooltip.add(Component.empty());
+        tag.getLong(Constant.Nbt.ENERGY).ifPresent(energy -> tooltip.add(Component.translatable(
+                Constant.TranslationKey.CURRENT_ENERGY,
+                Component.literal(Long.toString(energy)).setStyle(Constant.Text.BLUE_STYLE)).setStyle(Constant.Text.GOLD_STYLE)));
+        tag.getCompound(Constant.Nbt.SECURITY).ifPresent(security -> {
+            security.read(Constant.Nbt.OWNER, UUIDUtil.CODEC).ifPresent(owner ->
+                    tooltip.add(Component.translatable(Constant.TranslationKey.OWNER_TOOLTIP,
+                            Component.literal(owner.toString()).setStyle(Constant.Text.LIGHT_PURPLE_STYLE)).setStyle(Constant.Text.GRAY_STYLE)));
+            security.getString(Constant.Nbt.ACCESS_LEVEL).ifPresent(access -> tooltip.add(Component.translatable(
+                    Constant.TranslationKey.ACCESS_LEVEL, AccessLevel.fromString(access).getName()).setStyle(Constant.Text.GREEN_STYLE)));
+        });
+        tag.getByte(Constant.Nbt.REDSTONE_MODE).ifPresent(mode -> tooltip.add(Component.translatable(
+                Constant.TranslationKey.REDSTONE_MODE, RedstoneMode.readTag(net.minecraft.nbt.ByteTag.valueOf(mode)).getName()).setStyle(Constant.Text.DARK_RED_STYLE)));
     }
 
     protected abstract @NotNull MapCodec<? extends BaseEntityBlock> codec();
@@ -176,9 +161,9 @@ public abstract class MachineBlock extends BaseBlock {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean notify) {
-        super.neighborChanged(state, level, pos, block, fromPos, notify);
-        if (!level.isClientSide) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean notify) {
+        super.neighborChanged(state, level, pos, block, orientation, notify);
+        if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
                 machine.getState().setPowered(level.hasNeighborSignal(pos));
             }
@@ -188,7 +173,7 @@ public abstract class MachineBlock extends BaseBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
         super.setPlacedBy(level, pos, state, placer, itemStack);
-        if (!level.isClientSide && placer instanceof ServerPlayer player) {
+        if (!level.isClientSide() && placer instanceof ServerPlayer player) {
             if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
                 machine.getSecurity().tryUpdate(player.getUUID());
             }
@@ -198,7 +183,7 @@ public abstract class MachineBlock extends BaseBlock {
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState blockState2, boolean bl) {
         super.onPlace(state, level, pos, blockState2, bl);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
                 machine.getState().setPowered(level.hasNeighborSignal(pos));
             }
@@ -210,20 +195,13 @@ public abstract class MachineBlock extends BaseBlock {
         return RenderShape.MODEL;
     }
 
-    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, @NotNull TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
-            tooltip.addAll(DisplayUtil.wrapText(Component.translatable(this.getDescriptionId() + ".description").withStyle(Constant.Text.GRAY_STYLE), 150));
-        } else {
-            tooltip.add(PRESS_SHIFT);
-        }
-
         appendBlockEntityTooltip(stack, tooltip);
     }
 
     @Override
     public @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity entity = level.getBlockEntity(pos);
             if (entity instanceof MachineBlockEntity machine) {
                 SecuritySettings security = machine.getSecurity();
@@ -269,8 +247,8 @@ public abstract class MachineBlock extends BaseBlock {
     }
 
     @Override
-    public @NotNull ItemStack getCloneItemStack(LevelReader reader, BlockPos pos, BlockState state) {
-        ItemStack stack = super.getCloneItemStack(reader, pos, state);
+    public @NotNull ItemStack getCloneItemStack(LevelReader reader, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack stack = super.getCloneItemStack(reader, pos, state, includeData);
 
         // todo: add a separate item to copy/paste config data that also works in survival instead of this
         BlockEntity blockEntity = reader.getBlockEntity(pos);
@@ -279,7 +257,7 @@ public abstract class MachineBlock extends BaseBlock {
             config.put(Constant.Nbt.CONFIGURATION, machine.getIOConfig().createTag());
             config.put(Constant.Nbt.SECURITY, machine.getSecurity().createTag());
             config.put(Constant.Nbt.REDSTONE_MODE, machine.getRedstoneMode().createTag());
-            BlockItem.setBlockEntityData(stack, blockEntity.getType(), config);
+            stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(blockEntity.getType(), config));
         }
 
         return stack;
@@ -288,6 +266,6 @@ public abstract class MachineBlock extends BaseBlock {
     @Nullable
     @Override
     public <B extends BlockEntity> BlockEntityTicker<B> getTicker(Level level, BlockState state, BlockEntityType<B> type) {
-        return !level.isClientSide ? MachineBlockEntityTicker.getInstance() : null;
+        return !level.isClientSide() ? MachineBlockEntityTicker.getInstance() : null;
     }
 }

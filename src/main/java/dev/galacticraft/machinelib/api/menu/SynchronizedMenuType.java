@@ -23,14 +23,14 @@
 package dev.galacticraft.machinelib.api.menu;
 
 import dev.galacticraft.machinelib.api.block.entity.BaseBlockEntity;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-public class SynchronizedMenuType<BE extends BaseBlockEntity, Menu extends SynchronizedMenu<BE>> extends ExtendedScreenHandlerType<Menu, BlockPos> {
+public class SynchronizedMenuType<BE extends BaseBlockEntity, Menu extends SynchronizedMenu<BE>> extends ExtendedMenuType<Menu, BlockPos> {
     private final Factory<BE, Menu> factory;
 
     protected SynchronizedMenuType(Factory<BE, Menu> factory) {
@@ -59,8 +59,8 @@ public class SynchronizedMenuType<BE extends BaseBlockEntity, Menu extends Synch
     }
 
     @Contract(value = "_ -> new", pure = true)
-    public static <BE extends BaseBlockEntity, Menu extends SynchronizedMenu<BE>> @NotNull MenuType<Menu> create(ExtendedScreenHandlerType.ExtendedFactory<Menu, BlockPos> factory) {
-        return new ExtendedScreenHandlerType<>((syncId, inventory, data) -> {
+    public static <BE extends BaseBlockEntity, Menu extends SynchronizedMenu<BE>> @NotNull MenuType<Menu> create(ExtendedMenuType.ExtendedFactory<Menu, BlockPos> factory) {
+        return new ExtendedMenuType<>((syncId, inventory, data) -> {
             Menu menu = factory.create(syncId, inventory, data);
             menu.registerData(menu.getData());
             return menu;

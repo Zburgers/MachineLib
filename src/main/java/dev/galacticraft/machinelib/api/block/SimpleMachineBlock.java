@@ -29,7 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +43,7 @@ public class SimpleMachineBlock extends MachineBlock {
     ).apply(instance, SimpleMachineBlock::new));
     private final ResourceKey<BlockEntityType<?>> key;
 
-    public SimpleMachineBlock(Properties settings, ResourceLocation id) {
+    public SimpleMachineBlock(Properties settings, Identifier id) {
         this(settings, ResourceKey.create(Registries.BLOCK_ENTITY_TYPE, id));
     }
 
@@ -59,6 +59,6 @@ public class SimpleMachineBlock extends MachineBlock {
 
     @Override
     public @Nullable MachineBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return (MachineBlockEntity) BuiltInRegistries.BLOCK_ENTITY_TYPE.getOrThrow(this.key).create(pos, state);
+        return (MachineBlockEntity) BuiltInRegistries.BLOCK_ENTITY_TYPE.getValueOrThrow(this.key).create(pos, state);
     }
 }

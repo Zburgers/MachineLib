@@ -22,7 +22,6 @@
 
 package dev.galacticraft.machinelib.impl.compat.vanilla;
 
-import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.storage.MachineItemStorage;
 import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.machinelib.api.storage.slot.display.ItemSlotDisplay;
@@ -30,9 +29,8 @@ import dev.galacticraft.machinelib.api.transfer.TransferType;
 import dev.galacticraft.machinelib.api.util.ItemStackUtil;
 import dev.galacticraft.machinelib.impl.util.Utils;
 import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -44,15 +42,17 @@ import java.util.Set;
 
 @ApiStatus.Internal
 public class StorageSlot extends Slot {
-    private final @Nullable Pair<ResourceLocation, ResourceLocation> icon;
+    private final @Nullable Identifier icon;
+    private final MachineItemStorage storage;
     private final @NotNull ItemResourceSlot slot;
     private final @NotNull Player player;
     private @Nullable ItemStack watchedStack = null;
     private long watchModCount = Long.MIN_VALUE;
 
-    public StorageSlot(Container group, @NotNull ItemResourceSlot slot, @NotNull ItemSlotDisplay display, int index, @NotNull Player player) {
-        super(group, index, display.x(), display.y());
-        this.icon = display.icon();
+    public StorageSlot(MachineItemStorage group, @NotNull ItemResourceSlot slot, @NotNull ItemSlotDisplay display, int index, @NotNull Player player) {
+        super(group.asContainer(), index, display.x(), display.y());
+        this.storage = group;
+        this.icon = display.icon() == null ? null : display.icon().getSecond();
         this.slot = slot;
         this.player = player;
     }
@@ -63,7 +63,7 @@ public class StorageSlot extends Slot {
 
     @Nullable
     @Override
-    public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+    public Identifier getNoItemIcon() {
         return this.icon;
     }
 
@@ -174,15 +174,13 @@ public class StorageSlot extends Slot {
         super.checkTakeAchievements(stack);
         if (this.slot.transferMode() != TransferType.OUTPUT) return;
 
-        stack.onCraftedBy(this.player.level(), this.player, stack.getCount());
-        Set<ResourceLocation> recipes = this.getWrapped().takeRecipes();
+        stack.onCraftedBy(this.player, stack.getCount());
+        Set<Identifier> recipes = this.getWrapped().takeRecipes();
         if (this.player instanceof ServerPlayer serverPlayer) {
             if (recipes != null) {
                 Utils.awardUsedRecipes(serverPlayer, recipes);
             }
-            if (this.container instanceof MachineItemStorage storage) {
-                storage.onCheckTakeAchievements(serverPlayer);
-            }
+            this.storage.onCheckTakeAchievements(serverPlayer);
         }
     }
 }

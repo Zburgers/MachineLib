@@ -28,7 +28,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
-import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 public class BatteryItem extends Item implements SimpleEnergyItem {
     private final long capacity;
@@ -39,9 +40,9 @@ public class BatteryItem extends Item implements SimpleEnergyItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack itemStack, TooltipContext context, List<Component> lines, TooltipFlag tooltipFlag) {
-        lines.add(Component.literal("Energy: " + getStoredEnergy(itemStack) + " / " + getEnergyCapacity(itemStack)));
-        super.appendHoverText(itemStack, context, lines, tooltipFlag);
+    public void appendHoverText(ItemStack itemStack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag tooltipFlag) {
+        lines.accept(Component.literal("Energy: " + getStoredEnergy(itemStack) + " / " + getEnergyCapacity(itemStack)));
+        super.appendHoverText(itemStack, context, display, lines, tooltipFlag);
     }
 
     @Override

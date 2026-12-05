@@ -47,24 +47,14 @@
     ],
     "jei_mod_plugin": [
       "dev.galacticraft.machinelib.client.impl.compat.MachineLibJEIPlugin"
-    ],
-    "emi": [
-      "dev.galacticraft.machinelib.client.impl.compat.MachineLibEMIPlugin"
     ]
   },
   "depends": {
-    "fabricloader": ">=0.16",
-    "minecraft": ">=1.21",
-    "fabric-api-base": "*",
-    "fabric-api-lookup-api-v1": "*",
-    "fabric-item-api-v1": "*",
-    "fabric-model-loading-api-v1": "*",
-    "fabric-renderer-api-v1": "*",
-    "fabric-rendering-data-attachment-v1": "*",
-    "fabric-rendering-fluids-v1": "*",
-    "fabric-resource-loader-v0": "*",
-    "fabric-screen-handler-api-v1": "*",
-    "fabric-transfer-api-v1": "*"
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": ">=0.156.0+26.2",
+    "team_reborn_energy": ">=5.0.0"
   },
   "custom": {
     "modmenu": {

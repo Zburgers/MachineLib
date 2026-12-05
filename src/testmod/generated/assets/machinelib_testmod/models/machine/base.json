@@ -1,8 +1,8 @@
 {
   "any": {
-    "both": "machinelib_testmod:block/machine_any_both",
-    "input": "machinelib_testmod:block/machine_any_input",
-    "output": "machinelib_testmod:block/machine_any_output"
+    "both": "machinelib_testmod:block/machine_item_both",
+    "input": "machinelib_testmod:block/machine_item_input",
+    "output": "machinelib_testmod:block/machine_item_output"
   },
   "base": "machinelib_testmod:block/machine",
   "energy": {

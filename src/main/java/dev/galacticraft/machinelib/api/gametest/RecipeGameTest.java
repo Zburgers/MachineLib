@@ -26,10 +26,8 @@ import dev.galacticraft.machinelib.api.block.entity.RecipeMachineBlockEntity;
 import dev.galacticraft.machinelib.api.gametest.annotation.MachineTest;
 import dev.galacticraft.machinelib.api.gametest.recipe.IngredientSupplier;
 import dev.galacticraft.machinelib.api.storage.MachineItemStorage;
-import net.minecraft.gametest.framework.GameTestAssertException;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -94,7 +92,7 @@ public abstract class RecipeGameTest<I extends RecipeInput, R extends Recipe<I>,
         this.fulfillRunConditions(machine);
         return () -> {
             if (machine.getActiveRecipe() == null) {
-                throw new GameTestAssertException("Failed to find recipe!");
+                throw new AssertionError("Failed to find recipe!");
             }
         };
     }
@@ -106,7 +104,7 @@ public abstract class RecipeGameTest<I extends RecipeInput, R extends Recipe<I>,
 
         return () -> {
             if (machine.getActiveRecipe() != null) {
-                throw new GameTestAssertException("Crafting something despite the output being full!");
+                throw new AssertionError("Crafting something despite the output being full!");
             }
         };
     }
@@ -118,7 +116,7 @@ public abstract class RecipeGameTest<I extends RecipeInput, R extends Recipe<I>,
 
         helper.runAfterDelay(this.recipeRuntime, () -> {
             if (!this.anyRecipeCrafted(machine.itemStorage())) {
-                helper.fail("Failed to craft recipe!", machine.getBlockPos());
+                helper.fail(Component.literal("Failed to craft recipe!"), machine.getBlockPos());
             } else {
                 helper.succeed();
             }
@@ -135,7 +133,7 @@ public abstract class RecipeGameTest<I extends RecipeInput, R extends Recipe<I>,
 
         helper.runAfterDelay(this.recipeRuntime, () -> {
             if (this.anyRecipeCrafted(machine.itemStorage())) {
-                helper.fail("Partial recipe %s crafted!".formatted(ignored), machine.getBlockPos());
+                helper.fail(Component.literal("Partial recipe %s crafted!".formatted(ignored)), machine.getBlockPos());
             } else {
                 helper.succeed();
             }
@@ -144,9 +142,8 @@ public abstract class RecipeGameTest<I extends RecipeInput, R extends Recipe<I>,
 
     @Override
     @MustBeInvokedByOverriders
-    @GameTestGenerator
-    public @NotNull List<TestFunction> registerTests() {
-        List<TestFunction> tests = super.registerTests();
+    public @NotNull List<MachineTestDefinition> registerTests() {
+        List<MachineTestDefinition> tests = super.registerTests();
         // variable runtime
         tests.add(this.createTest("recipe", "craft", STRUCTURE_3x3, this.recipeRuntime, 1, this::tryCraft));
 

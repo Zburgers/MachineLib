@@ -130,13 +130,13 @@ public abstract class BasicRecipeMachineBlockEntity<I extends RecipeInput, R ext
 
     @Override
     protected void outputStacks(@NotNull RecipeHolder<R> recipe) {
-        ItemStack assembled = recipe.value().assemble(this.craftingInv(), this.level.registryAccess());
+        ItemStack assembled = recipe.value().assemble(this.craftingInv());
         this.outputSlots.insertMatching(assembled.getItem(), assembled.getComponentsPatch(), assembled.getCount());
     }
 
     @Override
     protected boolean canOutputStacks(@NotNull RecipeHolder<R> recipe) {
-        ItemStack assembled = recipe.value().assemble(this.craftingInv(), this.level.registryAccess());
+        ItemStack assembled = recipe.value().assemble(this.craftingInv());
         return this.outputSlots.canInsert(assembled.getItem(), assembled.getComponentsPatch(), assembled.getCount());
     }
 

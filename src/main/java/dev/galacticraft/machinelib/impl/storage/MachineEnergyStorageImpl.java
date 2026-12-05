@@ -216,7 +216,7 @@ public final class MachineEnergyStorageImpl extends SnapshotParticipant<Long> im
 
     @Override
     public void readTag(@NotNull LongTag tag) {
-        this.amount = tag.getAsLong();
+        this.amount = tag.longValue();
     }
 
     @Override

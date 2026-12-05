@@ -38,8 +38,8 @@ public class StaticRegistryAccess implements RegistryAccess {
     }
 
     @Override
-    public <E> @NotNull Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> key) {
-        return (Optional<Registry<E>>) BuiltInRegistries.REGISTRY.getOptional(key.location());
+    public <E> @NotNull Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
+        return (Optional<Registry<E>>) BuiltInRegistries.REGISTRY.getOptional(key.identifier());
     }
 
     @Override

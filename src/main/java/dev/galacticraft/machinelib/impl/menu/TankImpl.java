@@ -26,7 +26,7 @@ import dev.galacticraft.machinelib.api.menu.Tank;
 import dev.galacticraft.machinelib.api.storage.slot.ResourceSlot;
 import dev.galacticraft.machinelib.api.transfer.TransferType;
 import dev.galacticraft.machinelib.api.util.StorageHelper;
-import dev.galacticraft.machinelib.client.api.util.DisplayUtil;
+import dev.galacticraft.machinelib.impl.util.TooltipText;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -143,8 +143,13 @@ public final class TankImpl implements Tank {
 
     @Override
     public List<Component> getTooltip() {
+        return this.getTooltip(false);
+    }
+
+    @Override
+    public List<Component> getTooltip(boolean detailed) {
         List<Component> list = new ArrayList<>();
-        DisplayUtil.createFluidTooltip(list, this.getFluid(), this.getComponents(), this.getAmount(), this.getCapacity());
+        TooltipText.createFluidTooltip(list, this.getFluid(), this.getComponents(), this.getAmount(), this.getCapacity(), detailed);
         return list;
     }
 
@@ -155,7 +160,7 @@ public final class TankImpl implements Tank {
             if (storage.supportsExtraction() && this.transferType.playerInsertion()) {
                 FluidVariant storedResource;
                 if (this.isEmpty()) {
-                    storedResource = StorageUtil.findStoredResource(storage, variant -> this.slot.getFilter().test(variant.getFluid(), variant.getComponents()));
+                    storedResource = StorageUtil.findStoredResource(storage, variant -> this.slot.getFilter().test(variant.getFluid(), variant.getComponentsPatch()));
                 } else {
                     storedResource = this.createVariant();
                 }

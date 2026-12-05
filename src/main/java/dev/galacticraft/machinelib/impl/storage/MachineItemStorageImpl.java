@@ -52,57 +52,69 @@ public class MachineItemStorageImpl extends ResourceStorageImpl<Item, ItemResour
     }
 
     @Override
-    public int getContainerSize() {
-        return this.size();
+    public Container asContainer() {
+        return this.container;
     }
 
-    @Override
-    public @NotNull ItemStack getItem(int i) {
-        return ItemStackUtil.create(this.slot(i));
-    }
+    private final Container container = new Container() {
+        @Override
+        public boolean isEmpty() {
+            return MachineItemStorageImpl.this.isEmpty();
+        }
 
-    @Override
-    public @NotNull ItemStack removeItem(int slot, int amount) {
-        Utils.breakpointMe("attempted to remove item from vanilla compat container!");
-        return ItemStack.EMPTY;
-    }
+        @Override
+        public int getContainerSize() {
+            return MachineItemStorageImpl.this.size();
+        }
 
-    @Override
-    public @NotNull ItemStack removeItemNoUpdate(int i) {
-        Utils.breakpointMe("attempted to remove item from vanilla compat container!");
-        return ItemStack.EMPTY;
-    }
+        @Override
+        public @NotNull ItemStack getItem(int i) {
+            return ItemStackUtil.create(MachineItemStorageImpl.this.slot(i));
+        }
 
-    @Override
-    public void setItem(int i, ItemStack itemStack) {
-        Utils.breakpointMe("attempted to modify item from vanilla compat container!");
-    }
+        @Override
+        public @NotNull ItemStack removeItem(int slot, int amount) {
+            Utils.breakpointMe("attempted to remove item from vanilla compat container!");
+            return ItemStack.EMPTY;
+        }
 
-    @Override
-    public void setChanged() {
-        Utils.breakpointMe("attempted to mark vanilla compat container as modified!");
-    }
+        @Override
+        public @NotNull ItemStack removeItemNoUpdate(int i) {
+            Utils.breakpointMe("attempted to remove item from vanilla compat container!");
+            return ItemStack.EMPTY;
+        }
 
-    @Override
-    public boolean stillValid(Player player) {
-        Utils.breakpointMe("testing player validity of vanilla compat container");
-        return false;
-    }
+        @Override
+        public void setItem(int i, ItemStack itemStack) {
+            Utils.breakpointMe("attempted to modify item from vanilla compat container!");
+        }
 
-    @Override
-    public boolean canPlaceItem(int i, ItemStack itemStack) {
-        return false;
-    }
+        @Override
+        public void setChanged() {
+            Utils.breakpointMe("attempted to mark vanilla compat container as modified!");
+        }
 
-    @Override
-    public boolean canTakeItem(Container container, int i, ItemStack itemStack) {
-        return false;
-    }
+        @Override
+        public boolean stillValid(Player player) {
+            Utils.breakpointMe("testing player validity of vanilla compat container");
+            return false;
+        }
 
-    @Override
-    public void clearContent() {
-        Utils.breakpointMe("attempted to clear items in a vanilla compat container!");
-    }
+        @Override
+        public boolean canPlaceItem(int i, ItemStack itemStack) {
+            return false;
+        }
+
+        @Override
+        public boolean canTakeItem(Container container, int i, ItemStack itemStack) {
+            return false;
+        }
+
+        @Override
+        public void clearContent() {
+            Utils.breakpointMe("attempted to clear items in a vanilla compat container!");
+        }
+    };
 
     protected @Nullable ExposedStorage<Item, ItemVariant> createExposedStorage(@NotNull ResourceFlow flow) {
         ExposedItemSlotImpl[] slots = new ExposedItemSlotImpl[this.size()];

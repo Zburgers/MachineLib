@@ -24,6 +24,9 @@ package dev.galacticraft.machinelib.test;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.registries.VanillaRegistries;
 import org.junit.jupiter.api.BeforeAll;
 
 /**
@@ -34,5 +37,19 @@ public interface MinecraftTest {
     static void initializeMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        Components.ensureInitialized();
+    }
+
+    final class Components {
+        static {
+            BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createLookup())
+                    .forEach(DataComponentInitializers.PendingComponents::apply);
+        }
+
+        private Components() {
+        }
+
+        static void ensureInitialized() {
+        }
     }
 }

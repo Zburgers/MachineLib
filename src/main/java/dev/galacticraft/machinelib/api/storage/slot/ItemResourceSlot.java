@@ -31,7 +31,7 @@ import dev.galacticraft.machinelib.impl.compat.vanilla.FakeRecipeHolder;
 import dev.galacticraft.machinelib.impl.storage.slot.ItemResourceSlotImpl;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -135,7 +135,7 @@ public interface ItemResourceSlot extends ResourceSlot<Item>, ContainerItemConte
         private boolean hidden = false;
         private int x = 0;
         private int y = 0;
-        private @Nullable Pair<ResourceLocation, ResourceLocation> icon = null;
+        private @Nullable Pair<Identifier, Identifier> icon = null;
 
         private ResourceFilter<Item> filter = ResourceFilters.any();
         private int capacity = 64;
@@ -174,7 +174,7 @@ public interface ItemResourceSlot extends ResourceSlot<Item>, ContainerItemConte
         }
 
         @Contract(value = "_ -> this", mutates = "this")
-        public @NotNull Spec icon(@Nullable Pair<ResourceLocation, ResourceLocation> icon) {
+        public @NotNull Spec icon(@Nullable Pair<Identifier, Identifier> icon) {
             if (this.hidden) throw new UnsupportedOperationException("hidden");
             this.icon = icon;
             return this;

@@ -25,6 +25,8 @@ package dev.galacticraft.machinelib.testmod.block;
 import dev.galacticraft.machinelib.api.block.SimpleMachineBlock;
 import dev.galacticraft.machinelib.testmod.Constant;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -32,9 +34,14 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 public class TestModBlocks {
-    public static final Block GENERATOR = new GeneratorBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).mapColor(MapColor.METAL));
-    public static final Block MIXER = new SimpleMachineBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).mapColor(MapColor.METAL), Constant.id(Constant.MIXER));
-    public static final Block MELTER = new SimpleMachineBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).mapColor(MapColor.METAL), Constant.id(Constant.MELTER));
+    public static final Block GENERATOR = new GeneratorBlock(properties(Constant.GENERATOR));
+    public static final Block MIXER = new SimpleMachineBlock(properties(Constant.MIXER), Constant.id(Constant.MIXER));
+    public static final Block MELTER = new SimpleMachineBlock(properties(Constant.MELTER), Constant.id(Constant.MELTER));
+
+    private static BlockBehaviour.Properties properties(String name) {
+        return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, Constant.id(name)))
+                .sound(SoundType.METAL).mapColor(MapColor.METAL).strength(1.5f);
+    }
 
     public static void register() {
         Registry.register(BuiltInRegistries.BLOCK, Constant.id(Constant.GENERATOR), TestModBlocks.GENERATOR);

@@ -24,7 +24,7 @@ package dev.galacticraft.machinelib.api.block.entity;
 
 import dev.galacticraft.machinelib.api.menu.SynchronizedMenu;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -54,7 +54,7 @@ import java.util.List;
  *
  * @see SynchronizedMenu
  */
-public abstract class BaseBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
+public abstract class BaseBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos> {
     /**
      * Constructs a new base block entity.
      *
@@ -125,8 +125,8 @@ public abstract class BaseBlockEntity extends BlockEntity implements ExtendedScr
      * @param payload the packet to send
      */
     protected void broadcastToPlayers(CustomPacketPayload payload) {
-        if (this.level != null && !this.level.isClientSide) {
-            for (ServerPlayer player : ((ServerLevel) BaseBlockEntity.this.level).getChunkSource().chunkMap.getPlayers(new ChunkPos(BaseBlockEntity.this.worldPosition), false)) {
+        if (this.level != null && !this.level.isClientSide()) {
+            for (ServerPlayer player : ((ServerLevel) BaseBlockEntity.this.level).getChunkSource().chunkMap.getPlayers(ChunkPos.containing(this.worldPosition), false)) {
                 ServerPlayNetworking.getSender(player).sendPacket(payload);
             }
         }
@@ -136,7 +136,7 @@ public abstract class BaseBlockEntity extends BlockEntity implements ExtendedScr
      * Marks the block entity for re-rendering.
      */
     public void requestRerender() {
-        if (this.level != null && this.level.isClientSide) {
+        if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 0);
         }
     }

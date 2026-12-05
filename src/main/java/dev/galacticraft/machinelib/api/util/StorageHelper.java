@@ -113,7 +113,7 @@ public final class StorageHelper {
         StoragePreconditions.notNegative(maxAmount);
 
         // limit movement to the amount that can be extracted
-        maxAmount = from.tryExtract(variant.getObject(), variant.getComponents(), maxAmount);
+        maxAmount = from.tryExtract(variant.getObject(), variant.getComponentsPatch(), maxAmount);
 
         try (Transaction transaction = Transaction.openNested(context)) {
             // insert the resource into the target storage
@@ -121,7 +121,7 @@ public final class StorageHelper {
 
             // extract the resource from the source storage
             // and check if the amount extracted is equal to the amount inserted
-            if (from.extract(variant.getObject(), variant.getComponents(), accepted, transaction) == accepted) {
+            if (from.extract(variant.getObject(), variant.getComponentsPatch(), accepted, transaction) == accepted) {
                 // commit the transaction if the move was successful
                 transaction.commit();
                 return accepted;
@@ -148,7 +148,7 @@ public final class StorageHelper {
         StoragePreconditions.notNegative(maxAmount);
 
         // limit movement to the amount that can be inserted
-        maxAmount = to.tryInsert(variant.getObject(), variant.getComponents(), maxAmount);
+        maxAmount = to.tryInsert(variant.getObject(), variant.getComponentsPatch(), maxAmount);
 
         try (Transaction transaction = Transaction.openNested(context)) {
             // extract the resource from the source storage
@@ -156,7 +156,7 @@ public final class StorageHelper {
 
             // insert the resource into the target storage
             // and check if the amount inserted is equal to the amount extracted
-            if (to.insert(variant.getObject(), variant.getComponents(), extracted, transaction) == extracted) {
+            if (to.insert(variant.getObject(), variant.getComponentsPatch(), extracted, transaction) == extracted) {
                 // commit the transaction if the move was successful
                 transaction.commit();
                 return extracted;
@@ -227,7 +227,7 @@ public final class StorageHelper {
 
             // extract the items from the source storage
             // and check if the amount extracted is equal to the amount inserted
-            if (from.extract(variant.getObject(), variant.getComponents(), accepted, transaction) == accepted) {
+            if (from.extract(variant.getObject(), variant.getComponentsPatch(), accepted, transaction) == accepted) {
                 // commit the transaction if the move was successful
                 transaction.commit();
                 return accepted;
@@ -263,7 +263,7 @@ public final class StorageHelper {
 
             // extract the items from the source storage
             // and check if the amount extracted is equal to the amount inserted
-            if (from.extract(variant.getObject(), variant.getComponents(), accepted, transaction) == accepted) {
+            if (from.extract(variant.getObject(), variant.getComponentsPatch(), accepted, transaction) == accepted) {
                 // commit the transaction if the move was successful
                 transaction.commit();
                 return accepted;
@@ -290,7 +290,7 @@ public final class StorageHelper {
         if (variant == null) return 0;
 
         // limit movement to the amount that can be inserted
-        maxAmount = Math.min(maxAmount, to.tryInsert(variant.getObject(), variant.getComponents(), maxAmount));
+        maxAmount = Math.min(maxAmount, to.tryInsert(variant.getObject(), variant.getComponentsPatch(), maxAmount));
         if (maxAmount == 0) return 0;
 
         try (Transaction transaction = Transaction.openNested(context)) {
@@ -299,7 +299,7 @@ public final class StorageHelper {
 
             // insert the items from the target storage
             // and check if the amount inserted is equal to the amount inserted
-            if (to.insert(variant.getObject(), variant.getComponents(), extracted, transaction) == extracted) {
+            if (to.insert(variant.getObject(), variant.getComponentsPatch(), extracted, transaction) == extracted) {
                 // commit the transaction if the move was successful
                 transaction.commit();
                 return extracted;
@@ -329,7 +329,7 @@ public final class StorageHelper {
             long maxExtracted = 0;
             try (Transaction test = Transaction.openNested(context)) {
                 variant = view.getResource();
-                if (filter.test(variant.getObject(), variant.getComponents())) {
+                if (filter.test(variant.getObject(), variant.getComponentsPatch())) {
                     maxExtracted = from.extract(variant, maxAmount, test);
                 }
             }
@@ -337,7 +337,7 @@ public final class StorageHelper {
             if (maxExtracted == 0 || variant.isBlank()) continue;
 
             try (Transaction moveTransaction = Transaction.openNested(context)) {
-                long accepted = to.insert(variant.getObject(), variant.getComponents(), maxExtracted, moveTransaction);
+                long accepted = to.insert(variant.getObject(), variant.getComponentsPatch(), maxExtracted, moveTransaction);
 
                 if (view.extract(variant, accepted, moveTransaction) == accepted) {
                     moveTransaction.commit();
@@ -360,7 +360,7 @@ public final class StorageHelper {
             long maxExtracted = 0;
             try (Transaction test = Transaction.openNested(context)) {
                 variant = view.getResource();
-                if (filter.test(variant.getObject(), variant.getComponents())) {
+                if (filter.test(variant.getObject(), variant.getComponentsPatch())) {
                     maxExtracted = from.extract(variant, maxAmount, test);
                 }
             }
@@ -420,7 +420,7 @@ public final class StorageHelper {
     public static <Resource, Variant extends TransferVariant<Resource>> @Nullable Variant findCompatibleVariant(@NotNull ResourceFilter<Resource> filter, @NotNull Storage<Variant> storage) {
         for (StorageView<Variant> view : storage.nonEmptyViews()) {
             Variant resource = view.getResource();
-            if (filter.test(resource.getObject(), resource.getComponents())) return resource;
+            if (filter.test(resource.getObject(), resource.getComponentsPatch())) return resource;
         }
         return null;
     }
@@ -441,13 +441,13 @@ public final class StorageHelper {
         if (!slot.isEmpty()) {
             for (StorageView<Variant> view : storage.nonEmptyViews()) {
                 Variant resource = view.getResource();
-                if (resource.getObject() == slot.getResource() && resource.getComponents().equals(slot.getComponents()))
+                if (resource.getObject() == slot.getResource() && resource.getComponentsPatch().equals(slot.getComponents()))
                     return resource;
             }
         } else {
             for (StorageView<Variant> view : storage.nonEmptyViews()) {
                 Variant resource = view.getResource();
-                if (filter.test(resource.getObject(), resource.getComponents())) return resource;
+                if (filter.test(resource.getObject(), resource.getComponentsPatch())) return resource;
             }
         }
         return null;

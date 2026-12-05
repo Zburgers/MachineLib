@@ -22,13 +22,11 @@
 
 package dev.galacticraft.machinelib.impl.network.s2c;
 
-import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.transfer.ResourceFlow;
 import dev.galacticraft.machinelib.api.transfer.ResourceType;
 import dev.galacticraft.machinelib.api.util.BlockFace;
 import dev.galacticraft.machinelib.impl.Constant;
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -49,10 +47,4 @@ public record SideConfigurationUpdatePayload(BlockPos pos, BlockFace face, Resou
         return TYPE;
     }
 
-    public void apply(ClientPlayNetworking.Context context) {
-        if (context.client().level.getBlockEntity(this.pos) instanceof MachineBlockEntity machine) {
-            machine.getIOConfig().get(this.face).setOption(this.resource, this.flow);
-            machine.setChanged();
-        }
-    }
 }

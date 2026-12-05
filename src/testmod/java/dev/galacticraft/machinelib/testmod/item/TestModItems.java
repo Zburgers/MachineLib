@@ -24,8 +24,10 @@ package dev.galacticraft.machinelib.testmod.item;
 
 import dev.galacticraft.machinelib.testmod.Constant;
 import dev.galacticraft.machinelib.testmod.block.TestModBlocks;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -36,12 +38,16 @@ import team.reborn.energy.api.base.InfiniteEnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 public class TestModItems {
-    public static final Item GENERATOR = new BlockItem(TestModBlocks.GENERATOR, new Item.Properties());
-    public static final Item MIXER = new BlockItem(TestModBlocks.MIXER, new Item.Properties());
-    public static final Item MELTER = new BlockItem(TestModBlocks.MELTER, new Item.Properties());
+    public static final Item GENERATOR = new BlockItem(TestModBlocks.GENERATOR, properties(Constant.GENERATOR).useBlockDescriptionPrefix());
+    public static final Item MIXER = new BlockItem(TestModBlocks.MIXER, properties(Constant.MIXER).useBlockDescriptionPrefix());
+    public static final Item MELTER = new BlockItem(TestModBlocks.MELTER, properties(Constant.MELTER).useBlockDescriptionPrefix());
 
-    public static final Item INFINITE_BATTERY = new Item(new Item.Properties());
-    public static final BatteryItem BASIC_BATTERY = new BatteryItem(new Item.Properties(), 15000);
+    public static final Item INFINITE_BATTERY = new Item(properties("infinite_battery"));
+    public static final BatteryItem BASIC_BATTERY = new BatteryItem(properties("battery"), 15000);
+
+    private static Item.Properties properties(String name) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Constant.id(name)));
+    }
 
     public static void register() {
         Registry.register(BuiltInRegistries.ITEM, Constant.id(Constant.GENERATOR), TestModItems.GENERATOR);
@@ -54,13 +60,13 @@ public class TestModItems {
         EnergyStorage.ITEM.registerForItems((stack, context) -> InfiniteEnergyStorage.INSTANCE, TestModItems.INFINITE_BATTERY);
         EnergyStorage.ITEM.registerForItems((stack, context) -> SimpleEnergyItem.createStorage(context, BASIC_BATTERY.getEnergyCapacity(stack), BASIC_BATTERY.getEnergyMaxInput(stack), BASIC_BATTERY.getEnergyMaxOutput(stack)), BASIC_BATTERY);
 
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(GENERATOR);
             entries.accept(MIXER);
             entries.accept(MELTER);
         });
 
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(INFINITE_BATTERY);
             entries.accept(BASIC_BATTERY);
             ItemStack chargedBattery = new ItemStack(BASIC_BATTERY);

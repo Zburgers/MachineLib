@@ -26,12 +26,8 @@ import dev.galacticraft.machinelib.api.gametest.annotation.BasicTest;
 import dev.galacticraft.machinelib.api.gametest.annotation.MachineTest;
 import dev.galacticraft.machinelib.api.gametest.annotation.TestSuite;
 import dev.galacticraft.machinelib.impl.gametest.GameTestUtils;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.resources.Identifier;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
-import net.minecraft.world.level.block.Rotation;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -47,13 +43,12 @@ import java.util.function.Consumer;
  * @see BasicTest
  * @see MachineTest
  */
-public abstract class SimpleGameTest implements FabricGameTest {
+public abstract class SimpleGameTest {
     public static final String STRUCTURE_3x3 = "machinelib:3x3";
 
     @MustBeInvokedByOverriders
-    @GameTestGenerator
-    public @NotNull List<TestFunction> registerTests() {
-        List<TestFunction> tests = new ArrayList<>();
+    public @NotNull List<MachineTestDefinition> registerTests() {
+        List<MachineTestDefinition> tests = new ArrayList<>();
 
         for (Method method : this.getClass().getMethods()) {
             BasicTest basicTest = method.getAnnotation(BasicTest.class);
@@ -75,32 +70,19 @@ public abstract class SimpleGameTest implements FabricGameTest {
         return tests;
     }
 
-    @Override
-    public void invokeTestMethod(GameTestHelper context, Method method) {
-        // don't invoke fabric if there is no annotation (generated test)
-        if (method.getAnnotation(GameTest.class) != null) FabricGameTest.super.invokeTestMethod(context, method);
-    }
-
-    protected TestFunction createTest(String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
+    protected MachineTestDefinition createTest(String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
         return this.createTest(null, name, structure, ticks, setupTicks, test);
     }
 
-    protected TestFunction createTest(@Nullable String group, String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
+    protected MachineTestDefinition createTest(@Nullable String group, String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
         return this.createTest(null, group, name, structure, ticks, setupTicks, test);
     }
 
-    protected TestFunction createTest(@Nullable String batch, @Nullable String group, String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
+    protected MachineTestDefinition createTest(@Nullable String batch, @Nullable String group, String name, String structure, int ticks, int setupTicks, Consumer<GameTestHelper> test) {
         batch = batch == null || batch.isBlank() ? "defaultBatch" : batch;
-        return new TestFunction(
-                batch,
+        return new MachineTestDefinition(
                 GameTestUtils.generateTestName(batch, group == null || group.isBlank() ? getDefaultTestGroup() : group, name),
-                structure,
-                Rotation.NONE,
-                ticks,
-                setupTicks,
-                true,
-                test
-        );
+                Identifier.parse(structure), ticks, setupTicks, test);
     }
 
     private String getDefaultTestGroup() {

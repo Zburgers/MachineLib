@@ -35,13 +35,15 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.component.DataComponentPatch;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -53,7 +55,7 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
     private final @Nullable ItemSlotDisplay display;
     private long cachedExpiry = -1;
 
-    private @Nullable Set<ResourceLocation> recipes = null;
+    private @Nullable Set<Identifier> recipes = null;
     private @Nullable SingleSlotStorage<ItemVariant> cachedStorage = null;
     private @Nullable ItemApiLookup<?, ContainerItemContext> cachedLookup = null;
     private @Nullable Object cachedApi = null;
@@ -72,9 +74,9 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
     @Override
     public long getCapacityFor(@NotNull Item item, @NotNull DataComponentPatch components) {
-        Optional<? extends Integer> optional = components.get(DataComponents.MAX_STACK_SIZE);
-        if (optional != null && optional.isPresent()) {
-            return optional.get();
+        Integer limit = components.get(item.components(), DataComponents.MAX_STACK_SIZE);
+        if (limit != null) {
+            return Math.min(this.capacity, limit);
         }
         return Math.min(this.capacity, item.getDefaultMaxStackSize());
     }
@@ -84,9 +86,7 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
         DataComponentPatch tag = this.components;
         Item resource = this.extractOne();
         if (resource == null) return null;
-        if (resource.hasCraftingRemainingItem()) {
-            this.insertRemainder(resource, tag, 1);
-        }
+        this.insertRemainder(resource, tag, 1);
         return resource;
     }
 
@@ -125,12 +125,11 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
     }
 
     private void insertRemainder(@NotNull Item resource, @NotNull DataComponentPatch tag, int extracted) {
-        if (resource.hasCraftingRemainingItem()) {
-            if (this.isEmpty()) {
-                ItemStack remainder = resource.getRecipeRemainder(ItemStackUtil.of(resource, tag, extracted));
-                if (!remainder.isEmpty()) {
-                    this.insert(remainder.getItem(), remainder.getComponentsPatch(), remainder.getCount());
-                }
+        if (this.isEmpty()) {
+            ItemStackTemplate template = ItemStackUtil.of(resource, tag, extracted).getCraftingRemainder();
+            if (template != null) {
+                ItemStack remainder = template.create();
+                this.insert(remainder.getItem(), remainder.getComponentsPatch(), remainder.getCount());
             }
         }
     }
@@ -142,6 +141,11 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
     @Override
     public @NotNull CompoundTag createTag() {
+        return this.createTag(NbtOps.INSTANCE);
+    }
+
+    @Override
+    public @NotNull CompoundTag createTag(DynamicOps<Tag> ops) {
         CompoundTag tag = new CompoundTag();
 
         // If the slot is empty, return an empty tag
@@ -152,13 +156,13 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
         // Only write the components if we have components
         if (!this.components.isEmpty()) {
-            tag.put(COMPONENTS_KEY, DataComponentPatch.CODEC.encodeStart(NbtOps.INSTANCE, this.components).getOrThrow());
+            tag.put(COMPONENTS_KEY, DataComponentPatch.CODEC.encodeStart(ops, this.components).getOrThrow());
         }
 
         // Only write the recipes if we have recipes
         if (this.transferMode() == TransferType.OUTPUT && this.recipes != null) {
             ListTag recipeTag = new ListTag();
-            for (ResourceLocation entry : this.recipes) {
+            for (Identifier entry : this.recipes) {
                 recipeTag.add(StringTag.valueOf(entry.toString()));
             }
             tag.put(RECIPES_KEY, recipeTag);
@@ -168,23 +172,28 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
     @Override
     public void readTag(@NotNull CompoundTag tag) {
+        this.readTag(tag, NbtOps.INSTANCE);
+    }
+
+    @Override
+    public void readTag(@NotNull CompoundTag tag, DynamicOps<Tag> ops) {
+        this.recipes = null;
         if (tag.isEmpty()) {
             this.setEmpty();
             return;
         }
 
         this.set(
-                BuiltInRegistries.ITEM.get(ResourceLocation.parse(tag.getString(RESOURCE_KEY))),
-                tag.contains(COMPONENTS_KEY) ? DataComponentPatch.CODEC.parse(NbtOps.INSTANCE, tag.get(COMPONENTS_KEY)).getOrThrow() : DataComponentPatch.EMPTY,
-                tag.getInt(AMOUNT_KEY)
+                BuiltInRegistries.ITEM.getValue(Identifier.tryParse(tag.getStringOr(RESOURCE_KEY, ""))),
+                tag.contains(COMPONENTS_KEY) ? DataComponentPatch.CODEC.parse(ops, tag.get(COMPONENTS_KEY)).getOrThrow() : DataComponentPatch.EMPTY,
+                tag.getIntOr(AMOUNT_KEY, 0)
         );
 
-        if (this.transferMode() == TransferType.OUTPUT && tag.contains(RECIPES_KEY, Tag.TAG_COMPOUND)) {
-            ListTag list = tag.getList(RECIPES_KEY, Tag.TAG_STRING);
+        if (this.transferMode() == TransferType.OUTPUT && tag.get(RECIPES_KEY) instanceof ListTag list) {
             if (!list.isEmpty()) {
                 this.recipes = new HashSet<>(list.size());
                 for (int i = 0; i < list.size(); i++) {
-                    this.recipes.add(ResourceLocation.parse(list.getString(i)));
+                    list.getString(i).map(Identifier::tryParse).ifPresent(this.recipes::add);
                 }
             }
         }
@@ -208,7 +217,7 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
         if (amount == 0) {
             this.setEmpty();
         } else {
-            Item resource = BuiltInRegistries.ITEM.get(ResourceLocation.parse(buf.readUtf()));
+            Item resource = BuiltInRegistries.ITEM.getValue(Identifier.parse(buf.readUtf()));
             DataComponentPatch tag = DataComponentPatch.STREAM_CODEC.decode(buf);
             this.set(resource, tag, amount);
         }
@@ -239,20 +248,20 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
     @Override
     public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-        return this.extract(resource.getItem(), resource.getComponents(), maxAmount, transaction);
+        return this.extract(resource.getItem(), resource.getComponentsPatch(), maxAmount, transaction);
     }
 
     @Override
     public long exchange(ItemVariant newVariant, long maxAmount, TransactionContext transaction) {
         StoragePreconditions.notBlankNotNegative(newVariant, maxAmount);
 
-        if (newVariant.getItem() == this.resource && this.components.equals(newVariant.getComponents())) {
+        if (newVariant.getItem() == this.resource && this.components.equals(newVariant.getComponentsPatch())) {
             return Math.min(this.amount, maxAmount);
         }
 
-        if (this.amount == maxAmount && this.getCapacityFor(newVariant.getItem(), newVariant.getComponents()) >= maxAmount) {
+        if (this.amount == maxAmount && this.getCapacityFor(newVariant.getItem(), newVariant.getComponentsPatch()) >= maxAmount) {
             this.updateSnapshots(transaction);
-            this.set(newVariant.getItem(), newVariant.getComponents(), maxAmount);
+            this.set(newVariant.getItem(), newVariant.getComponentsPatch(), maxAmount);
             return maxAmount;
         }
 
@@ -261,12 +270,12 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
 
     @Override
     public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-        return this.insert(resource.getItem(), resource.getComponents(), maxAmount, transaction);
+        return this.insert(resource.getItem(), resource.getComponentsPatch(), maxAmount, transaction);
     }
 
     @Override
     public long insertOverflow(ItemVariant itemVariant, long maxAmount, TransactionContext context) {
-        return this.parent.insert(itemVariant.getItem(), itemVariant.getComponents(), maxAmount, context);
+        return this.parent.insert(itemVariant.getItem(), itemVariant.getComponentsPatch(), maxAmount, context);
     }
 
     @Override
@@ -280,14 +289,14 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
     }
 
     @Override
-    public @Nullable Set<ResourceLocation> takeRecipes() {
-        Set<ResourceLocation> recipes1 = this.recipes;
+    public @Nullable Set<Identifier> takeRecipes() {
+        Set<Identifier> recipes1 = this.recipes;
         this.recipes = null;
         return recipes1;
     }
 
     @Override
-    public void recipeCrafted(@NotNull ResourceLocation id) {
+    public void recipeCrafted(@NotNull Identifier id) {
         if (this.recipes == null) {
             if (this.transferMode() == TransferType.OUTPUT) {
                 this.recipes = new HashSet<>();
@@ -306,12 +315,12 @@ public class ItemResourceSlotImpl extends ResourceSlotImpl<Item> implements Item
     private class InnerSingleSlotStorage implements SingleSlotStorage<ItemVariant> {
         @Override
         public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-            return ItemResourceSlotImpl.this.insert(resource.getItem(), resource.getComponents(), maxAmount, transaction);
+            return ItemResourceSlotImpl.this.insert(resource.getItem(), resource.getComponentsPatch(), maxAmount, transaction);
         }
 
         @Override
         public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-            return ItemResourceSlotImpl.this.extract(resource.getItem(), resource.getComponents(), maxAmount, transaction);
+            return ItemResourceSlotImpl.this.extract(resource.getItem(), resource.getComponentsPatch(), maxAmount, transaction);
         }
 
         @Override

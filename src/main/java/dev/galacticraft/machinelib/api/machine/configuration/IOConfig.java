@@ -77,18 +77,18 @@ public final class IOConfig implements Serializable<ByteArrayTag>, MachineRender
 
     @Override
     public @NotNull ByteArrayTag createTag() {
-        ByteArrayTag nbt = new ByteArrayTag(new byte[6]);
+        byte[] faces = new byte[6];
         for (int i = 0; i < this.faces.length; i++) {
-            nbt.set(i, this.faces[i].createTag());
+            faces[i] = this.faces[i].createTag().byteValue();
         }
-        return nbt;
+        return new ByteArrayTag(faces);
     }
 
     @Override
     public void readTag(@NotNull ByteArrayTag tag) {
         if (tag.size() == 6) {
             for (int i = 0; i < tag.size(); i++) {
-                this.faces[i].readTag(tag.get(i));
+                this.faces[i].readTag(net.minecraft.nbt.ByteTag.valueOf(tag.getAsByteArray()[i]));
             }
         } else {
             for (IOFace face : faces) {

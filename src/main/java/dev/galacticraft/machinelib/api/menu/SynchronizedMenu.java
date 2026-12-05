@@ -23,7 +23,7 @@
 package dev.galacticraft.machinelib.api.menu;
 
 import dev.galacticraft.machinelib.api.block.entity.BaseBlockEntity;
-import dev.galacticraft.machinelib.client.impl.menu.MenuDataClient;
+import dev.galacticraft.machinelib.impl.menu.MenuDataClient;
 import dev.galacticraft.machinelib.impl.menu.MenuDataImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;

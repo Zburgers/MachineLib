@@ -36,16 +36,16 @@ import dev.galacticraft.machinelib.api.transfer.ResourceType;
 import dev.galacticraft.machinelib.api.util.BlockFace;
 import dev.galacticraft.machinelib.api.util.StorageHelper;
 import dev.galacticraft.machinelib.impl.Constant;
-import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
+import net.fabricmc.fabric.api.blockgetter.v2.RenderDataBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import dev.galacticraft.machinelib.api.misc.Serializable;
 import net.minecraft.nbt.LongTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
@@ -253,42 +253,37 @@ public abstract class MachineBlockEntity extends ConfiguredBlockEntity implement
     /**
      * Serializes the machine's state to nbt.
      *
-     * @param tag the nbt to serialize to.
-     * @param lookup the registry lookup provider.
+     * @param output the destination for saved machine data.
      */
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putBoolean(Constant.Nbt.DISABLE_DROPS, this.disableDrops);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putBoolean(Constant.Nbt.DISABLE_DROPS, this.disableDrops);
 
         if (this.itemStorage.size() > 0) {
-            tag.put(Constant.Nbt.ITEM_STORAGE, this.itemStorage.createTag());
+            output.store(Constant.Nbt.ITEM_STORAGE, Serializable.createCodec(() -> this.itemStorage), this.itemStorage);
         }
         if (this.fluidStorage.size() > 0) {
-            tag.put(Constant.Nbt.FLUID_STORAGE, this.fluidStorage.createTag());
+            output.store(Constant.Nbt.FLUID_STORAGE, Serializable.createCodec(() -> this.fluidStorage), this.fluidStorage);
         }
         if (this.energyStorage.getCapacity() > 0) {
-            tag.put(Constant.Nbt.ENERGY_STORAGE, this.energyStorage.createTag());
+            output.putLong(Constant.Nbt.ENERGY_STORAGE, this.energyStorage.getAmount());
         }
     }
 
     /**
      * Deserializes the machine's state from nbt.
      *
-     * @param tag the nbt to deserialize from.
-     * @param lookup the registry lookup provider.
+     * @param input the saved machine data.
      */
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        if (tag.contains(Constant.Nbt.ITEM_STORAGE, Tag.TAG_LIST))
-            this.itemStorage.readTag(Objects.requireNonNull(tag.getList(Constant.Nbt.ITEM_STORAGE, Tag.TAG_COMPOUND)));
-        if (tag.contains(Constant.Nbt.FLUID_STORAGE, Tag.TAG_LIST))
-            this.fluidStorage.readTag(Objects.requireNonNull(tag.getList(Constant.Nbt.FLUID_STORAGE, Tag.TAG_COMPOUND)));
-        if (tag.contains(Constant.Nbt.ENERGY_STORAGE, Tag.TAG_LONG))
-            this.energyStorage.readTag((LongTag) tag.get(Constant.Nbt.ENERGY_STORAGE));
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        input.read(Constant.Nbt.ITEM_STORAGE, Serializable.createCodec(() -> this.itemStorage));
+        input.read(Constant.Nbt.FLUID_STORAGE, Serializable.createCodec(() -> this.fluidStorage));
+        input.getLong(Constant.Nbt.ENERGY_STORAGE).ifPresent(amount -> this.energyStorage.readTag(LongTag.valueOf(amount)));
 
-        this.disableDrops = tag.getBoolean(Constant.Nbt.DISABLE_DROPS);
+        this.disableDrops = input.getBooleanOr(Constant.Nbt.DISABLE_DROPS, false);
 
         if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, Blocks.AIR.defaultBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);

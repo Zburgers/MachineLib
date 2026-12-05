@@ -61,7 +61,7 @@ public abstract class GenericItemBackedStorage<T, V extends TransferVariant<T>> 
     @Override
     public long insert(V resource, long maxAmount, TransactionContext transaction) {
         if (!this.item.equals(this.context.getItemVariant())) return 0;
-        if (this.filter.test(resource.getObject(), resource.getComponents()) && (this.getResource().isBlank() || this.getResource().equals(resource))) {
+        if (this.filter.test(resource.getObject(), resource.getComponentsPatch()) && (this.getResource().isBlank() || this.getResource().equals(resource))) {
             long stored = this.getRawAmount();
             maxAmount = Math.min(this.getRawCapacity() - stored, maxAmount / this.context.getAmount());
             maxAmount = Math.min(maxAmount, this.getRawMaxInput());

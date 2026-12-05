@@ -107,7 +107,7 @@ public class IOFace implements Serializable<ByteTag>, PacketSerializable<ByteBuf
 
     @Override
     public void readTag(@NotNull ByteTag tag) {
-        byte packed = tag.getAsByte();
+        byte packed = tag.byteValue();
         this.type = unpackType(packed);
         this.flow = unpackFlow(packed);
     }

@@ -47,7 +47,7 @@ public record TankInteractionPayload(int id, int tank) implements CustomPacketPa
 
     public void apply(ServerPlayNetworking.Context context) {
         if (context.player().containerMenu instanceof MachineMenu<?> menu && menu.containerId == this.id) {
-            if (menu.tanks.size() > this.tank) {
+            if (this.tank >= 0 && this.tank < menu.tanks.size()) {
                 // todo: re-sync on failure
                 menu.tanks.get(this.tank).acceptStack(ContainerItemContext.ofPlayerCursor(context.player(), menu));
             }

@@ -36,7 +36,7 @@ public class SingleVariantFixedItemBackedFluidStorage extends FixedItemBackedFlu
     private final FluidVariant variant;
 
     public SingleVariantFixedItemBackedFluidStorage(ItemStack stack, ContainerItemContext context, long maxIn, long maxOut, long capacity, FluidVariant variant) {
-        super(stack, context, ResourceFilters.ofResource(variant.getFluid(), variant.getComponents() == null ? DataComponentPatch.EMPTY : variant.getComponents()), maxIn, maxOut, capacity);
+        super(stack, context, ResourceFilters.ofResource(variant.getFluid(), variant.getComponentsPatch() == null ? DataComponentPatch.EMPTY : variant.getComponentsPatch()), maxIn, maxOut, capacity);
         this.variant = variant;
     }
 

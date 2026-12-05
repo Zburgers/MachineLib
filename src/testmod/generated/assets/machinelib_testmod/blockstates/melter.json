@@ -1,9 +1,11 @@
 {
   "variants": {
     "active=false": {
+      "fabric:type": "machinelib:machine",
       "model": "machinelib_testmod:machine/melter"
     },
     "active=true": {
+      "fabric:type": "machinelib:machine",
       "model": "machinelib_testmod:machine/melter_active"
     }
   }

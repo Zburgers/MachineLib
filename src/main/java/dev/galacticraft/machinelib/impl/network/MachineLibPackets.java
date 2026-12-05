@@ -30,7 +30,6 @@ import dev.galacticraft.machinelib.impl.network.s2c.BaseMachineUpdatePayload;
 import dev.galacticraft.machinelib.impl.network.s2c.MachineStatusUpdatePayload;
 import dev.galacticraft.machinelib.impl.network.s2c.MenuSyncPayload;
 import dev.galacticraft.machinelib.impl.network.s2c.SideConfigurationUpdatePayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -42,24 +41,17 @@ public class MachineLibPackets {
         ServerPlayNetworking.registerGlobalReceiver(TankInteractionPayload.TYPE, TankInteractionPayload::apply);
     }
 
-    public static void registerClient() {
-        ClientPlayNetworking.registerGlobalReceiver(BaseMachineUpdatePayload.TYPE, BaseMachineUpdatePayload::apply);
-        ClientPlayNetworking.registerGlobalReceiver(MachineStatusUpdatePayload.TYPE, MachineStatusUpdatePayload::apply);
-        ClientPlayNetworking.registerGlobalReceiver(SideConfigurationUpdatePayload.TYPE, SideConfigurationUpdatePayload::apply);
-        ClientPlayNetworking.registerGlobalReceiver(MenuSyncPayload.TYPE, MenuSyncPayload::apply);
-    }
-
     public static void registerChannels() {
         // c2s
-        PayloadTypeRegistry.playC2S().register(AccessLevelPayload.TYPE, AccessLevelPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(RedstoneModePayload.TYPE, RedstoneModePayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(SideConfigurationClickPayload.TYPE, SideConfigurationClickPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(TankInteractionPayload.TYPE, TankInteractionPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(AccessLevelPayload.TYPE, AccessLevelPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RedstoneModePayload.TYPE, RedstoneModePayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SideConfigurationClickPayload.TYPE, SideConfigurationClickPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TankInteractionPayload.TYPE, TankInteractionPayload.CODEC);
 
         // s2c
-        PayloadTypeRegistry.playS2C().register(BaseMachineUpdatePayload.TYPE, BaseMachineUpdatePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(SideConfigurationUpdatePayload.TYPE, SideConfigurationUpdatePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(MachineStatusUpdatePayload.TYPE, MachineStatusUpdatePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(MenuSyncPayload.TYPE, MenuSyncPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(BaseMachineUpdatePayload.TYPE, BaseMachineUpdatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SideConfigurationUpdatePayload.TYPE, SideConfigurationUpdatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MachineStatusUpdatePayload.TYPE, MachineStatusUpdatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MenuSyncPayload.TYPE, MenuSyncPayload.CODEC);
     }
 }

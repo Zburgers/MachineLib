@@ -27,12 +27,12 @@ import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.machinelib.testmod.Constant;
 import dev.galacticraft.machinelib.testmod.block.entity.GeneratorBlockEntity;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
 public class GeneratorScreen extends MachineScreen<GeneratorBlockEntity, MachineMenu<GeneratorBlockEntity>> {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/gui/generator_screen.png");
+    private static final Identifier TEXTURE = Constant.id("textures/gui/generator_screen.png");
 
     public GeneratorScreen(@NotNull MachineMenu<GeneratorBlockEntity> menu, @NotNull Inventory inv, @NotNull Component title) {
         super(menu, title, TEXTURE);

@@ -26,6 +26,7 @@ import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.testmod.Constant;
 import dev.galacticraft.machinelib.testmod.block.TestModBlocks;
 import net.minecraft.core.Registry;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -38,9 +39,11 @@ public class TestModBlockEntityTypes {
         MachineBlockEntity.registerProviders(GENERATOR);
         MachineBlockEntity.registerProviders(MIXER);
         MachineBlockEntity.registerProviders(MELTER);
-    }    public static final BlockEntityType<GeneratorBlockEntity> GENERATOR = BlockEntityType.Builder.of(GeneratorBlockEntity::new, TestModBlocks.GENERATOR).build(null);
-    public static final BlockEntityType<MixerBlockEntity> MIXER = BlockEntityType.Builder.of(MixerBlockEntity::new, TestModBlocks.MIXER).build(null);
-    public static final BlockEntityType<MelterBlockEntity> MELTER = BlockEntityType.Builder.of(MelterBlockEntity::new, TestModBlocks.MELTER).build(null);
+    }
+
+    public static final BlockEntityType<GeneratorBlockEntity> GENERATOR = FabricBlockEntityTypeBuilder.create(GeneratorBlockEntity::new, TestModBlocks.GENERATOR).build();
+    public static final BlockEntityType<MixerBlockEntity> MIXER = FabricBlockEntityTypeBuilder.create(MixerBlockEntity::new, TestModBlocks.MIXER).build();
+    public static final BlockEntityType<MelterBlockEntity> MELTER = FabricBlockEntityTypeBuilder.create(MelterBlockEntity::new, TestModBlocks.MELTER).build();
 
 
 }

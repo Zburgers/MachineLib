@@ -51,8 +51,8 @@ public abstract class ExposedSlotImpl<Resource, Variant extends TransferVariant<
 
     @Override
     public long insert(Variant variant, long maxAmount, TransactionContext transaction) {
-        return this.supportsInsertion() && this.slot.getFilter().test(variant.getObject(), variant.getComponents()) ?
-                this.slot.insert(variant.getObject(), variant.getComponents(), maxAmount, transaction)
+        return this.supportsInsertion() && this.slot.getFilter().test(variant.getObject(), variant.getComponentsPatch()) ?
+                this.slot.insert(variant.getObject(), variant.getComponentsPatch(), maxAmount, transaction)
                 : 0;
     }
 
@@ -60,11 +60,11 @@ public abstract class ExposedSlotImpl<Resource, Variant extends TransferVariant<
     public long extract(Variant variant, long maxAmount, TransactionContext transaction) {
         if (this.supportsExtraction()) {
             if (this.slot.transferMode() == TransferType.PROCESSING) {
-                if (this.slot.getFilter().test(variant.getObject(), variant.getComponents())) {
+                if (this.slot.getFilter().test(variant.getObject(), variant.getComponentsPatch())) {
                     return 0;
                 }
             }
-            return this.slot.extract(variant.getObject(), variant.getComponents(), maxAmount, transaction);
+            return this.slot.extract(variant.getObject(), variant.getComponentsPatch(), maxAmount, transaction);
         }
         return 0;
     }

@@ -81,8 +81,8 @@ public enum RedstoneMode implements StringRepresentable {
      * @see #createTag()
      */
     public static @NotNull RedstoneMode readTag(@Nullable Tag tag) {
-        if (!(tag instanceof ByteTag t) || t.getAsByte() < 0 || t.getAsByte() >= VALUES.length) return IGNORE;
-        return VALUES[t.getAsByte()];
+        if (!(tag instanceof ByteTag t) || t.byteValue() < 0 || t.byteValue() >= VALUES.length) return IGNORE;
+        return VALUES[t.byteValue()];
     }
 
     /**

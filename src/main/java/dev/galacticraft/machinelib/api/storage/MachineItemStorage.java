@@ -31,6 +31,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +44,7 @@ import java.util.List;
  *
  * @see ResourceStorage
  */
-public interface MachineItemStorage extends ResourceStorage<Item, ItemResourceSlot>, Container {
+public interface MachineItemStorage extends ResourceStorage<Item, ItemResourceSlot> {
     static @NotNull MachineItemStorage create(ItemResourceSlot @NotNull ... slots) {
         if (slots.length == 0) return empty();
         return new MachineItemStorageImpl(slots);
@@ -62,6 +63,17 @@ public interface MachineItemStorage extends ResourceStorage<Item, ItemResourceSl
     @Contract(pure = true)
     static @NotNull MachineItemStorage empty() {
         return MachineItemStorageImpl.EMPTY;
+    }
+
+    /** Returns the vanilla container view used by menus. */
+    Container asContainer();
+
+    default ItemStack getItem(int slot) {
+        return asContainer().getItem(slot);
+    }
+
+    default int getContainerSize() {
+        return asContainer().getContainerSize();
     }
 
     // overridden to set the variant type

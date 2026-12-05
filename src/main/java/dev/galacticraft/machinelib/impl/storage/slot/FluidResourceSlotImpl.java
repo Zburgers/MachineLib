@@ -27,12 +27,13 @@ import dev.galacticraft.machinelib.api.storage.slot.FluidResourceSlot;
 import dev.galacticraft.machinelib.api.storage.slot.display.TankDisplay;
 import dev.galacticraft.machinelib.api.transfer.TransferType;
 import net.minecraft.core.component.DataComponentPatch;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.NotNull;
@@ -68,25 +69,35 @@ public class FluidResourceSlotImpl extends ResourceSlotImpl<Fluid> implements Fl
 
     @Override
     public @NotNull CompoundTag createTag() {
+        return this.createTag(NbtOps.INSTANCE);
+    }
+
+    @Override
+    public @NotNull CompoundTag createTag(DynamicOps<Tag> ops) {
         assert this.isSane();
         CompoundTag tag = new CompoundTag();
         if (this.isEmpty()) return tag;
         tag.putString(RESOURCE_KEY, BuiltInRegistries.FLUID.getKey(this.resource).toString());
         tag.putLong(AMOUNT_KEY, this.amount);
         if (!this.components.isEmpty()) {
-            tag.put(COMPONENTS_KEY, DataComponentPatch.CODEC.encode(this.components, NbtOps.INSTANCE, new CompoundTag()).getOrThrow());
+            tag.put(COMPONENTS_KEY, DataComponentPatch.CODEC.encodeStart(ops, this.components).getOrThrow());
         }
         return tag;
     }
 
     @Override
     public void readTag(@NotNull CompoundTag tag) {
+        this.readTag(tag, NbtOps.INSTANCE);
+    }
+
+    @Override
+    public void readTag(@NotNull CompoundTag tag, DynamicOps<Tag> ops) {
         if (tag.isEmpty()) {
             this.setEmpty();
         } else {
-            this.set(BuiltInRegistries.FLUID.get(ResourceLocation.parse(tag.getString(RESOURCE_KEY))),
-                    tag.contains(COMPONENTS_KEY, Tag.TAG_COMPOUND) ? DataComponentPatch.CODEC.decode(NbtOps.INSTANCE, tag.getCompound(COMPONENTS_KEY)).getOrThrow().getFirst() : DataComponentPatch.EMPTY,
-                    tag.getLong(AMOUNT_KEY)
+            this.set(BuiltInRegistries.FLUID.getValue(Identifier.tryParse(tag.getStringOr(RESOURCE_KEY, ""))),
+                    tag.contains(COMPONENTS_KEY) ? DataComponentPatch.CODEC.parse(ops, tag.get(COMPONENTS_KEY)).getOrThrow() : DataComponentPatch.EMPTY,
+                    tag.getLongOr(AMOUNT_KEY, 0)
             );
         }
     }
@@ -109,7 +120,7 @@ public class FluidResourceSlotImpl extends ResourceSlotImpl<Fluid> implements Fl
         if (amount == 0) {
             this.setEmpty();
         } else {
-            Fluid resource = BuiltInRegistries.FLUID.get(ResourceLocation.parse(buf.readUtf()));
+            Fluid resource = BuiltInRegistries.FLUID.getValue(Identifier.parse(buf.readUtf()));
             DataComponentPatch components = DataComponentPatch.STREAM_CODEC.decode(buf);
             this.set(resource, components, amount);
         }

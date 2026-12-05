@@ -22,12 +22,9 @@
 
 package dev.galacticraft.machinelib.impl.network.s2c;
 
-import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.machine.configuration.IOConfig;
 import dev.galacticraft.machinelib.impl.Constant;
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -51,13 +48,4 @@ public record BaseMachineUpdatePayload(BlockPos pos, IOConfig config, boolean ac
         return TYPE;
     }
 
-    public void apply(ClientPlayNetworking.Context context) {
-        ClientLevel level = context.client().level;
-        if (level != null && level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
-            this.config.copyInto(machine.getIOConfig());
-            machine.setActive(this.active);
-            machine.setChanged();
-            machine.requestRerender();
-        }
-    }
 }

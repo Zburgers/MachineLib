@@ -27,16 +27,22 @@ import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.machinelib.testmod.Constant;
 import dev.galacticraft.machinelib.testmod.block.entity.MixerBlockEntity;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.NotNull;
 
 public class MixerScreen extends MachineScreen<MixerBlockEntity, MachineMenu<MixerBlockEntity>> {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/gui/mixer_screen.png");
+    private static final Identifier TEXTURE = Constant.id("textures/gui/mixer_screen.png");
 
     public MixerScreen(@NotNull MachineMenu<MixerBlockEntity> menu, @NotNull Inventory inv, @NotNull Component title) {
         super(menu, title, TEXTURE);
         this.capacitorX = 8;
         this.capacitorY = 30;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.titleLabelX = 122;
     }
 }

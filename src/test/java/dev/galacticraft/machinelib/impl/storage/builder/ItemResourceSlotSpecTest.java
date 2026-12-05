@@ -27,7 +27,7 @@ import dev.galacticraft.machinelib.api.filter.ResourceFilters;
 import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.machinelib.api.transfer.TransferType;
 import dev.galacticraft.machinelib.test.MinecraftTest;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +56,7 @@ class ItemResourceSlotSpecTest implements MinecraftTest {
 
     @Test
     void icon() {
-        Pair<ResourceLocation, ResourceLocation> icon = new Pair<>(ResourceLocation.withDefaultNamespace("null"), ResourceLocation.withDefaultNamespace("null"));
+        Pair<Identifier, Identifier> icon = new Pair<>(Identifier.withDefaultNamespace("null"), Identifier.withDefaultNamespace("null"));
         ItemResourceSlot slot = spec.icon(icon).create();
 
         assertEquals(icon, slot.getDisplay().icon());

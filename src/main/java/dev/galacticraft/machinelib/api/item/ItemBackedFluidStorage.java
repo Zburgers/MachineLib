@@ -29,12 +29,10 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
-import java.util.Optional;
 
 public class ItemBackedFluidStorage extends GenericItemBackedStorage<Fluid, FluidVariant> {
     public ItemBackedFluidStorage(ItemStack stack, ContainerItemContext context, ResourceFilter<Fluid> filter) {
@@ -90,20 +88,10 @@ public class ItemBackedFluidStorage extends GenericItemBackedStorage<Fluid, Flui
 
     @Override
     public FluidVariant getResource() {
-        DataComponentPatch components = this.context.getItemVariant().getComponents();
-        if (components != null) {
-            Optional<? extends FluidVariant> optional = components.get(MLDataComponents.FLUID);
-            return optional != null && optional.isPresent() ? optional.get() : FluidVariant.blank();
-        }
-        return FluidVariant.blank();
+        return this.context.getItemVariant().getOrDefault(MLDataComponents.FLUID, FluidVariant.blank());
     }
 
     private long getComponent(DataComponentType<Long> type) {
-        DataComponentPatch components = this.context.getItemVariant().getComponents();
-        if (components != null) {
-            Optional<? extends Long> optional = components.get(type);
-            return optional != null && optional.isPresent() ? optional.get() : 0L;
-        }
-        return 0L;
+        return this.context.getItemVariant().getOrDefault(type, 0L);
     }
 }

@@ -23,7 +23,7 @@
 package dev.galacticraft.machinelib.api.gametest.annotation;
 
 import dev.galacticraft.machinelib.api.gametest.SimpleGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -51,7 +51,6 @@ public @interface BasicTest {
     /**
      * {@return the batch name of the test}
      *
-     * @see GameTest#batch()
      */
     String batch() default "defaultBatch";
 
@@ -65,7 +64,7 @@ public @interface BasicTest {
      * {@return the structure to use for the test}
      * Defaults to an empty (all air) 3x3 structure.
      *
-     * @see GameTest#template()
+     * @see GameTest#structure()
      */
     String structure() default SimpleGameTest.STRUCTURE_3x3;
 

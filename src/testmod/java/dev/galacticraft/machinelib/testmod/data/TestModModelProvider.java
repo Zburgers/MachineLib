@@ -22,48 +22,49 @@
 
 package dev.galacticraft.machinelib.testmod.data;
 
-import dev.galacticraft.machinelib.api.block.MachineBlock;
 import dev.galacticraft.machinelib.api.data.model.MachineModelGenerator;
 import dev.galacticraft.machinelib.client.api.model.MachineTextureBase;
 import dev.galacticraft.machinelib.client.api.model.TextureProvider;
 import dev.galacticraft.machinelib.testmod.Constant;
 import dev.galacticraft.machinelib.testmod.block.TestModBlocks;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricModelProvider;
-import net.minecraft.data.models.BlockModelGenerators;
-import net.minecraft.data.models.ItemModelGenerators;
-import net.minecraft.data.models.blockstates.MultiVariantGenerator;
-import net.minecraft.data.models.model.TextureMapping;
-import net.minecraft.resources.ResourceLocation;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import java.util.Map;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 
 public class TestModModelProvider extends FabricModelProvider {
-    public TestModModelProvider(FabricDataOutput output) {
+    public TestModModelProvider(FabricPackOutput output) {
         super(output);
     }
 
     @Override
     public void generateBlockStateModels(BlockModelGenerators gen) {
-        MachineModelGenerator.setupMachineBaseTextures(gen, Constant.MOD_ID, MachineTextureBase.prefixed(Constant.MOD_ID, "block/machine"));
+        var base = MachineTextureBase.prefixed(Constant.MOD_ID, "block/machine");
+        MachineModelGenerator.setupMachineBaseTextures(gen, Constant.MOD_ID, new MachineTextureBase(base.base(),
+                base.machineEnergyIn(), base.machineEnergyOut(), base.machineEnergyBoth(),
+                base.machineItemIn(), base.machineItemOut(), base.machineItemBoth(),
+                base.machineFluidIn(), base.machineFluidOut(), base.machineFluidBoth(),
+                base.machineItemIn(), base.machineItemOut(), base.machineItemBoth()));
 
-        ResourceLocation melter = MachineModelGenerator.generateMachineModel(gen, TestModBlocks.MELTER, TextureProvider.builder()
+        Identifier melter = MachineModelGenerator.generateMachineModel(gen, TestModBlocks.MELTER, TextureProvider.builder()
                 .front(TextureMapping.getBlockTexture(Blocks.BLAST_FURNACE, "_front"))
                 .back(TextureMapping.getBlockTexture(Blocks.BLAST_FURNACE, "_front"))
                 .build()
         );
 
-        ResourceLocation melterActive = MachineModelGenerator.generateMachineModel(gen, MachineModelGenerator.getMachineModelLocation(TestModBlocks.MELTER, "_active"), TextureProvider.builder()
+        Identifier melterActive = MachineModelGenerator.generateMachineModel(gen, MachineModelGenerator.getMachineModelLocation(TestModBlocks.MELTER, "_active"), TextureProvider.builder()
                 .front(TextureMapping.getBlockTexture(Blocks.BLAST_FURNACE, "_front_on"))
                 .back(TextureMapping.getBlockTexture(Blocks.BLAST_FURNACE, "_front_on"))
                 .build()
         );
 
-        gen.blockStateOutput
-                .accept(
-                        MultiVariantGenerator.multiVariant(TestModBlocks.MELTER)
-                                .with(BlockModelGenerators.createBooleanModelDispatch(MachineBlock.ACTIVE, melterActive, melter))
-                );
-        gen.skipAutoItemBlock(TestModBlocks.MELTER);
+        MachineModelGenerator.generateMachineDefinition(gen, TestModBlocks.MELTER,
+                Map.of("active=false", melter, "active=true", melterActive), melter);
 
         MachineModelGenerator.createTrivialMachine(gen, TestModBlocks.GENERATOR, TextureProvider.builder()
                 .front(TextureMapping.getBlockTexture(Blocks.FURNACE, "_front"))
@@ -74,5 +75,9 @@ public class TestModModelProvider extends FabricModelProvider {
 
     @Override
     public void generateItemModels(ItemModelGenerators itemModelGenerators) {
+        itemModelGenerators.generateFlatItem(dev.galacticraft.machinelib.testmod.item.TestModItems.BASIC_BATTERY,
+                Items.REDSTONE, net.minecraft.client.data.models.model.ModelTemplates.FLAT_ITEM);
+        itemModelGenerators.generateFlatItem(dev.galacticraft.machinelib.testmod.item.TestModItems.INFINITE_BATTERY,
+                Items.GLOWSTONE_DUST, net.minecraft.client.data.models.model.ModelTemplates.FLAT_ITEM);
     }
 }

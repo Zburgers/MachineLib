@@ -144,6 +144,10 @@ public interface Tank {
      */
     List<Component> getTooltip();
 
+    default List<Component> getTooltip(boolean detailed) {
+        return getTooltip();
+    }
+
     /**
      * Attempts to insert/extract fluid from/into the given item.
      *

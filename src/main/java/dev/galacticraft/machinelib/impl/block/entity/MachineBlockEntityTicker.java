@@ -48,6 +48,6 @@ public final class MachineBlockEntityTicker<T extends BlockEntity> implements Bl
 
     @Override
     public void tick(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull T machine) {
-        ((MachineBlockEntity) machine).tickBase(((ServerLevel) level), pos, state, level.getProfiler());
+        ((MachineBlockEntity) machine).tickBase(((ServerLevel) level), pos, state, net.minecraft.util.profiling.Profiler.get());
     }
 }

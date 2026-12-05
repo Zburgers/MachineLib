@@ -26,7 +26,7 @@ import dev.galacticraft.machinelib.api.filter.ResourceFilters;
 import dev.galacticraft.machinelib.api.transfer.TransferType;
 import dev.galacticraft.machinelib.test.util.Utils;
 import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,7 +111,7 @@ class ItemResourceSlotImplTest extends ResourceSlotImplTest<Item, ItemResourceSl
 
     @Nested
     class Recipes {
-        private static final ResourceLocation recipe = ResourceLocation.withDefaultNamespace("test");
+        private static final Identifier recipe = Identifier.withDefaultNamespace("test");
 
         @BeforeEach
         void fillHalf() {
@@ -120,7 +120,7 @@ class ItemResourceSlotImplTest extends ResourceSlotImplTest<Item, ItemResourceSl
 
         @Test
         void takeRecipes() {
-            Set<ResourceLocation> recipes = slot.takeRecipes();
+            Set<Identifier> recipes = slot.takeRecipes();
             assertNotNull(recipes);
             assertEquals(1, recipes.size());
             assertTrue(recipes.contains(recipe));

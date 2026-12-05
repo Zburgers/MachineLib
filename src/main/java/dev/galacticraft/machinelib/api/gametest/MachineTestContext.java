@@ -23,6 +23,7 @@
 package dev.galacticraft.machinelib.api.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTestAssertPosException;
 import net.minecraft.gametest.framework.GameTestHelper;
 
@@ -68,7 +69,7 @@ public class MachineTestContext {
      * @return a new {@link GameTestAssertPosException} with the given message
      */
     public GameTestAssertPosException fail(String message, Object... objects) {
-        return new GameTestAssertPosException(new MessageFormat(message).format(objects), this.helper.absolutePos(this.pos), this.pos, this.helper.getTick());
+        return new GameTestAssertPosException(Component.literal(new MessageFormat(message).format(objects)), this.helper.absolutePos(this.pos), this.pos, (int) this.helper.getTick());
     }
 
     /**
@@ -78,6 +79,6 @@ public class MachineTestContext {
      * @return a new {@link GameTestAssertPosException} with the given message
      */
     public GameTestAssertPosException fail(String message) {
-        return new GameTestAssertPosException(message, this.helper.absolutePos(this.pos), this.pos, this.helper.getTick());
+        return new GameTestAssertPosException(Component.literal(message), this.helper.absolutePos(this.pos), this.pos, (int) this.helper.getTick());
     }
 }

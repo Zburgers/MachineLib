@@ -24,7 +24,7 @@ package dev.galacticraft.machinelib.impl.storage.exposed.slot.display;
 
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.storage.slot.display.ItemSlotDisplay;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,5 +35,5 @@ import org.jetbrains.annotations.Nullable;
  * @param icon The icon to display in the slot.
  */
 public record ItemSlotDisplayImpl(int x, int y,
-                                  @Nullable Pair<ResourceLocation, ResourceLocation> icon) implements ItemSlotDisplay {
+                                  @Nullable Pair<Identifier, Identifier> icon) implements ItemSlotDisplay {
 }

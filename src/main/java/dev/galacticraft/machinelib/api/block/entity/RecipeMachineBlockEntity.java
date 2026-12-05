@@ -27,8 +27,8 @@ import dev.galacticraft.machinelib.api.machine.MachineStatuses;
 import dev.galacticraft.machinelib.api.storage.StorageSpec;
 import dev.galacticraft.machinelib.impl.Constant;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
@@ -274,7 +274,9 @@ public abstract class RecipeMachineBlockEntity<I extends RecipeInput, R extends 
         if (this.cachedRecipe != null && this.cachedRecipe.value().matches(this.craftingInv(), level)) {
             return this.cachedRecipe;
         }
-        return level.getRecipeManager().getRecipeFor(this.getRecipeType(), this.craftingInv(), level).orElse(null);
+        return level instanceof ServerLevel serverLevel
+                ? serverLevel.recipeAccess().getRecipeFor(this.getRecipeType(), this.craftingInv(), level).orElse(null)
+                : null;
     }
 
     /**
@@ -337,14 +339,14 @@ public abstract class RecipeMachineBlockEntity<I extends RecipeInput, R extends 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putInt(Constant.Nbt.PROGRESS, this.getProgress());
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(Constant.Nbt.PROGRESS, this.getProgress());
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        this.progress = tag.getInt(Constant.Nbt.PROGRESS);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.progress = input.getIntOr(Constant.Nbt.PROGRESS, 0);
     }
 }

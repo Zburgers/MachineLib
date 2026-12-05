@@ -22,6 +22,8 @@
 
 package dev.galacticraft.machinelib.impl.storage;
 
+import com.mojang.serialization.DynamicOps;
+
 import dev.galacticraft.machinelib.api.storage.ResourceStorage;
 import dev.galacticraft.machinelib.api.compat.transfer.MachineInsertHandler;
 import dev.galacticraft.machinelib.api.compat.vanilla.MachineTakeHandler;
@@ -31,6 +33,8 @@ import it.unimi.dsi.fastutil.longs.LongList;
 import net.fabricmc.fabric.api.transfer.v1.storage.TransferVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -124,17 +128,27 @@ public abstract class ResourceStorageImpl<Resource, Slot extends ResourceSlot<Re
 
     @Override
     public @NotNull ListTag createTag() {
+        return this.createTag(NbtOps.INSTANCE);
+    }
+
+    @Override
+    public @NotNull ListTag createTag(DynamicOps<Tag> ops) {
         ListTag tag = new ListTag();
         for (Slot slot : this.slots) {
-            tag.add(slot.createTag());
+            tag.add(slot.createTag(ops));
         }
         return tag;
     }
 
     @Override
     public void readTag(@NotNull ListTag tag) {
-        for (int i = 0; i < tag.size(); i++) {
-            this.slots[i].readTag(tag.getCompound(i));
+        this.readTag(tag, NbtOps.INSTANCE);
+    }
+
+    @Override
+    public void readTag(@NotNull ListTag tag, DynamicOps<Tag> ops) {
+        for (int i = 0; i < Math.min(tag.size(), this.slots.length); i++) {
+            this.slots[i].readTag(tag.getCompoundOrEmpty(i), ops);
         }
     }
 

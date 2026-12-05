@@ -26,6 +26,7 @@ import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestAssertPosException;
+import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTestHelper;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -93,7 +94,7 @@ public class GameTestUtils {
     @Contract("_, _, _, _ -> fail")
     public static void unwrapAssertions(GameTestHelper helper, BlockPos pos, AssertionError e, boolean capture) throws AssertionError {
         if (capture) {
-            GameTestAssertPosException ex = new GameTestAssertPosException(e.getMessage(), helper.absolutePos(pos), pos, helper.getTick());
+            GameTestAssertPosException ex = new GameTestAssertPosException(Component.literal(e.getMessage()), helper.absolutePos(pos), pos, (int) helper.getTick());
             ex.setStackTrace(e.getStackTrace());
             throw ex;
         } else {
