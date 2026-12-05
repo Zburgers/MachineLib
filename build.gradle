@@ -173,6 +173,19 @@ publishing {
                 name = 'MachineLib'
                 description = 'Machine library for Galacticraft'
                 url = 'https://github.com/TeamGalacticraft/MachineLib'
+                organization {
+                    name = 'Team Galacticraft'
+                    url = 'https://github.com/TeamGalacticraft'
+                }
+                scm {
+                    url = 'https://github.com/TeamGalacticraft/MachineLib'
+                    connection = 'scm:git:git://github.com/TeamGalacticraft/MachineLib.git'
+                    developerConnection = 'scm:git:git@github.com:TeamGalacticraft/MachineLib.git'
+                }
+                issueManagement {
+                    system = 'github'
+                    url = 'https://github.com/TeamGalacticraft/MachineLib/issues'
+                }
                 licenses {
                     license {
                         name = 'MIT'

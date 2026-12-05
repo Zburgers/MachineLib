@@ -59,6 +59,7 @@ public final class MachineBakedModel implements BlockStateModel {
     private final MachineTextureBase.Bound base;
     private final BlockStateModelPart fallback;
     private final Material.Baked particle;
+    private final int materialFlags;
 
     public MachineBakedModel(TextureProvider.BoundTextureProvider provider, MachineTextureBase.Bound base) {
         this.provider = provider;
@@ -69,6 +70,28 @@ public final class MachineBakedModel implements BlockStateModel {
                 quad.toBakedQuad(getSprite(null, BlockFace.from(Direction.NORTH, quad.nominalFace()), null))));
         emitCube(emitter, null, Direction.NORTH, null, face -> false);
         this.fallback = new SimpleModelWrapper(quads.build(), true, this.particle);
+        this.materialFlags = computeMaterialFlags(provider, base);
+    }
+
+    /**
+     * ORs the vanilla material flags of every sprite this model can emit (any face, any IO config),
+     * mirroring {@code BakedQuad.MaterialInfo#flags()} for full-face quads.
+     */
+    private static int computeMaterialFlags(TextureProvider.BoundTextureProvider provider, MachineTextureBase.Bound base) {
+        int flags = 0;
+        for (TextureAtlasSprite sprite : new TextureAtlasSprite[]{
+                provider.front(), provider.back(), provider.left(), provider.right(), provider.top(), provider.bottom(),
+                provider.particle(), provider.topOverride(),
+                base.base(),
+                base.machineEnergyIn(), base.machineEnergyOut(), base.machineEnergyBoth(),
+                base.machineItemIn(), base.machineItemOut(), base.machineItemBoth(),
+                base.machineFluidIn(), base.machineFluidOut(), base.machineFluidBoth(),
+                base.machineAnyIn(), base.machineAnyOut(), base.machineAnyBoth()}) {
+            if (sprite == null) continue;
+            if (sprite.contents().transparency().hasTranslucent()) flags |= BakedQuad.FLAG_TRANSLUCENT;
+            if (sprite.contents().isAnimated()) flags |= BakedQuad.FLAG_ANIMATED;
+        }
+        return flags;
     }
 
     public TextureAtlasSprite getSprite(@Nullable BlockState state, @NotNull BlockFace face, @Nullable IOConfig config) {
@@ -185,6 +208,6 @@ public final class MachineBakedModel implements BlockStateModel {
 
     @Override
     public int materialFlags() {
-        return BakedQuad.FLAG_TRANSLUCENT | BakedQuad.FLAG_ANIMATED;
+        return this.materialFlags;
     }
 }

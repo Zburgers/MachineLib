@@ -31,6 +31,7 @@ import dev.galacticraft.machinelib.api.storage.MachineItemStorage;
 import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.machinelib.api.util.ItemStackUtil;
 import dev.galacticraft.machinelib.impl.Constant;
+import dev.galacticraft.machinelib.impl.block.MachineOwnerTooltip;
 import dev.galacticraft.machinelib.impl.block.entity.MachineBlockEntityTicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentPatch;
@@ -125,8 +126,7 @@ public abstract class MachineBlock extends BaseBlock {
                 Component.literal(Long.toString(energy)).setStyle(Constant.Text.BLUE_STYLE)).setStyle(Constant.Text.GOLD_STYLE)));
         tag.getCompound(Constant.Nbt.SECURITY).ifPresent(security -> {
             security.read(Constant.Nbt.OWNER, UUIDUtil.CODEC).ifPresent(owner ->
-                    tooltip.add(Component.translatable(Constant.TranslationKey.OWNER_TOOLTIP,
-                            Component.literal(owner.toString()).setStyle(Constant.Text.LIGHT_PURPLE_STYLE)).setStyle(Constant.Text.GRAY_STYLE)));
+                    tooltip.add(MachineOwnerTooltip.line(owner)));
             security.getString(Constant.Nbt.ACCESS_LEVEL).ifPresent(access -> tooltip.add(Component.translatable(
                     Constant.TranslationKey.ACCESS_LEVEL, AccessLevel.fromString(access).getName()).setStyle(Constant.Text.GREEN_STYLE)));
         });

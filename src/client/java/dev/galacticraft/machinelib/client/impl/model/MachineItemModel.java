@@ -76,6 +76,16 @@ public record MachineItemModel(Identifier model) implements ItemModel.Unbaked {
         var properties = new ModelRenderProperties(true, baked.particleMaterial(), TRANSFORMS);
         var defaultQuads = baked.itemQuads(null);
         var extents = CuboidItemModelWrapper.computeExtents(defaultQuads);
+        // Quads depend only on the 6-byte IO configuration; cache them instead of rebuilding every frame.
+        com.google.common.cache.LoadingCache<java.nio.ByteBuffer, List<BakedQuad>> configuredQuads =
+                com.google.common.cache.CacheBuilder.newBuilder().maximumSize(256)
+                        .build(com.google.common.cache.CacheLoader.from(key -> {
+                            byte[] bytes = new byte[key.remaining()];
+                            key.duplicate().get(bytes);
+                            var config = new IOConfig();
+                            config.readTag(new ByteArrayTag(bytes));
+                            return baked.itemQuads(config);
+                        }));
         return (output, stack, resolver, display, level, owner, seed) -> {
             var layer = output.newLayer();
             layer.setExtents(() -> extents);
@@ -85,10 +95,8 @@ public record MachineItemModel(Identifier model) implements ItemModel.Unbaked {
             List<BakedQuad> quads = defaultQuads;
             var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
             if (data != null && data.getUnsafe().get(Constant.Nbt.CONFIGURATION) instanceof ByteArrayTag tag) {
-                var config = new IOConfig();
-                config.readTag(tag);
                 output.appendModelIdentityElement(tag.copy());
-                quads = baked.itemQuads(config);
+                quads = configuredQuads.getUnchecked(java.nio.ByteBuffer.wrap(tag.getAsByteArray().clone()));
             }
             if (stack.hasFoil()) {
                 layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);

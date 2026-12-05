@@ -44,20 +44,25 @@ import dev.galacticraft.machinelib.testmod.item.TestModItems;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
 
 public final class MachineClientTests implements FabricClientGameTest {
     private static final BlockPos GENERATOR = new BlockPos(0, 100, 0);
@@ -104,6 +109,7 @@ public final class MachineClientTests implements FabricClientGameTest {
             click(context, 182, 38);
             click(context, -10, 38);
             close(context);
+            assertOwnerTooltip(context, server);
 
             open(context, world, MELTER, MelterScreen.class);
             quickMove(context, world, 9, new ItemStack(TestModItems.INFINITE_BATTERY));
@@ -137,6 +143,33 @@ public final class MachineClientTests implements FabricClientGameTest {
             context.runOnClient(client -> client.gameMode.startDestroyBlock(MIXER, Direction.SOUTH));
             reopened.getServer().waitFor(server -> server.overworld().getBlockState(MIXER).isAir());
         }
+    }
+
+    // A picked (ctrl+middle-click) machine item carries its security data; its tooltip must name the
+    // owner (or say Unknown while the profile lookup is pending) rather than print the raw UUID.
+    private static void assertOwnerTooltip(ClientGameTestContext context, TestServerContext server) {
+        ItemStack picked = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var state = level.getBlockState(GENERATOR);
+            return ((MachineBlock) state.getBlock()).getCloneItemStack(level, GENERATOR, state, true);
+        });
+        context.runOnClient(client -> {
+            String owner = client.player.getUUID().toString();
+            String name = client.player.getGameProfile().name();
+            List<String> lines = picked.getTooltipLines(Item.TooltipContext.of(client.level), client.player, TooltipFlag.NORMAL)
+                    .stream().map(Component::getString).toList();
+            String ownerLine = lines.stream().filter(l -> l.startsWith("Owner: ")).findFirst()
+                    .orElseThrow(() -> new AssertionError("No owner line in machine tooltip: " + lines));
+            if (ownerLine.contains(owner)) {
+                throw new AssertionError("Owner tooltip shows the raw UUID: " + ownerLine);
+            }
+            if (!ownerLine.equals("Owner: " + name) && !ownerLine.equals("Owner: Unknown")) {
+                throw new AssertionError("Unexpected owner tooltip: " + ownerLine + " (player " + name + ")");
+            }
+            if (lines.stream().noneMatch(l -> l.equals("Access: Private"))) {
+                throw new AssertionError("Tooltip lacks the private access level: " + lines);
+            }
+        });
     }
 
     private static void place(ClientGameTestContext context, TestSingleplayerContext world,

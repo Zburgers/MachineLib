@@ -349,7 +349,7 @@ public class MachineScreen<Machine extends MachineBlockEntity, Menu extends Mach
                     (Tab.STATS.isLeft() ? PANEL_ICON_X_LEFT : PANEL_ICON_X_RIGHT) + PANEL_TITLE_X, PANEL_TITLE_Y, 0xFFFFFFFF);
 
             PlayerFaceExtractor.extractRenderState(graphics, this.ownerSkin.getNow(Optional.empty())
-                    .orElseGet(() -> DefaultPlayerSkin.get(this.owner.getNow(this.menu.player.getGameProfile()))),
+                    .orElseGet(() -> DefaultPlayerSkin.get(this.menu.security.getOwner() != null ? this.menu.security.getOwner() : this.menu.player.getUUID())),
                     OWNER_FACE_X, OWNER_FACE_Y, OWNER_FACE_SIZE);
             graphics.centeredText(this.font, Component.translatable(Constant.TranslationKey.OWNER).setStyle(Constant.Text.WHITE_STYLE), OWNER_TEXT_X, OWNER_TEXT_Y, 0xFFFFFFFF);
             poseStack.popMatrix();

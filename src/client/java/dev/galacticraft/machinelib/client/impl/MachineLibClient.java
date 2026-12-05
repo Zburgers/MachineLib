@@ -33,6 +33,10 @@ import dev.galacticraft.machinelib.api.block.MachineBlock;
 import dev.galacticraft.machinelib.client.api.util.DisplayUtil;
 import dev.galacticraft.machinelib.impl.Constant;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import java.util.Optional;
+import net.minecraft.network.chat.MutableComponent;
+import dev.galacticraft.machinelib.impl.block.MachineOwnerTooltip;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -67,6 +71,18 @@ public final class MachineLibClient implements ClientModInitializer {
         }, executor), MachineModelLoadingPlugin.INSTANCE);
 
         MachineLibClientPackets.register();
+        MachineOwnerTooltip.setResolver(owner -> {
+            Optional<GameProfile> profile = MachineProfiles.get(owner).getNow(Optional.empty());
+            MutableComponent name = profile.isPresent()
+                    ? Component.literal(profile.get().name())
+                    : Component.translatable(Constant.TranslationKey.UNKNOWN);
+            MutableComponent line = Component.translatable(Constant.TranslationKey.OWNER_TOOLTIP,
+                    name.setStyle(Constant.Text.LIGHT_PURPLE_STYLE)).setStyle(Constant.Text.GRAY_STYLE);
+            if (Minecraft.getInstance().hasControlDown()) {
+                line.append(Component.literal(" (" + owner + ")").setStyle(Constant.Text.AQUA_STYLE));
+            }
+            return line;
+        });
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof MachineBlock machine) {
                 if (Minecraft.getInstance().hasShiftDown()) {
