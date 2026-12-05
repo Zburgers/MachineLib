@@ -49,6 +49,7 @@ repositories {
 sourceSets {
     testmod {
         resources.srcDir 'src/testmod/generated'
+        resources.exclude '.cache/**'
     }
 }
 
@@ -103,6 +104,7 @@ fabricApi {
 
     configureDataGeneration {
         outputDirectory = file('src/testmod/generated')
+        addToResources = false
         createSourceSet = false
         client = true
         modId = 'machinelib_testmod'
